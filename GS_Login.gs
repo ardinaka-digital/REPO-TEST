@@ -1,13 +1,92 @@
-/**
- * ============================================================================
- * FILE: GS_Login.gs
- * DESKRIPSI: Registrasi Fast-Tenant, Otentikasi Multi-Tenancy & Realtime Expiry Check
- * ============================================================================
- */
+// ============================================================================
+// FILE: GS_Login.gs (VERSI FINAL UPGRADE LENGKAP)
+// FUNGSI: Registrasi Tenant Terstruktur, Otentikasi, & Helper Drive Terpusat
+// ============================================================================
 
 const CENTRAL_SHEET_ID = "1r_yv25oMoOZkuVYTA9FvalBKvbQBWtKHNBKfe8b_L64";
 const DEV_USER = "kaikai";
 const DEV_PASS = "aga";
+
+const ROOT_SYSTEM_FOLDER_NAME = "NAKA_PASS_SYSTEM";
+const TENANTS_PARENT_FOLDER_NAME = "Tenants";
+const ARCHIVE_FOLDER_NAME = "_Archive_Unused";
+
+const TENANT_SUBFOLDERS = {
+  LOGO: "01_Branding_Logo",
+  MEDIA: "02_Media_Display",
+  PHOTO: "03_Foto_Nasabah"
+};
+
+/**
+ * Helper Internal: Cari atau buat folder di dalam parentFolder tertentu
+ */
+function getOrCreateFolderByName_(parentFolder, folderName) {
+  const iter = parentFolder.getFoldersByName(folderName);
+  if (iter.hasNext()) {
+    return iter.next();
+  }
+  return parentFolder.createFolder(folderName);
+}
+
+/**
+ * Helper Internal: Mendapatkan Folder Induk Utama NAKA_PASS_SYSTEM
+ */
+function getSystemRootFolder_() {
+  return getOrCreateFolderByName_(DriveApp.getRootFolder(), ROOT_SYSTEM_FOLDER_NAME);
+}
+
+/**
+ * Helper Internal: Mendapatkan Folder Induk Tenants (NAKA_PASS_SYSTEM/Tenants)
+ */
+function getTenantsParentFolder_() {
+  const sysRoot = getSystemRootFolder_();
+  return getOrCreateFolderByName_(sysRoot, TENANTS_PARENT_FOLDER_NAME);
+}
+
+/**
+ * Helper Internal: Mendapatkan Subfolder Spesifik di Dalam Folder Akun Tenant
+ */
+function getTenantSubfolder_(tenantFolderId, subfolderName) {
+  let parentFolder = null;
+  if (tenantFolderId) {
+    try {
+      parentFolder = DriveApp.getFolderById(tenantFolderId);
+    } catch (e) {
+      parentFolder = null;
+    }
+  }
+  if (!parentFolder) {
+    parentFolder = getTenantsParentFolder_();
+  }
+  return getOrCreateFolderByName_(parentFolder, subfolderName);
+}
+
+/**
+ * Helper Tunggal Global: Update atau Tambah Key di Sheet App_State (Dengan LockService)
+ */
+function updateTenantStateKey(ss, key, valueStr) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    let sheetState = ss.getSheetByName("App_State");
+    if (!sheetState) {
+      sheetState = ss.insertSheet("App_State");
+      sheetState.appendRow(["Key", "Value"]);
+    }
+    const data = sheetState.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] && data[i][0].toString() === key) {
+        sheetState.getRange(i + 1, 2).setValue(valueStr);
+        return;
+      }
+    }
+    sheetState.appendRow([key, valueStr]);
+  } catch (e) {
+    // Abaikan jika lock timeout agar tidak memblokir UI
+  } finally {
+    try { lock.releaseLock(); } catch (err) {}
+  }
+}
 
 /**
  * Membuka atau membuat header Database Pusat
@@ -21,14 +100,22 @@ function getCentralSheet() {
       sheet.appendRow([
         "ID Tenant", "Tanggal Daftar", "Username", "Password", "Nama Instansi / Bank",
         "Email", "Alamat", "URL Logo", "Folder Drive ID", "Spreadsheet DB ID",
-        "Status Akun", "Terakhir Login", "Total Memori (MB)", "Masa Aktif", "Teks Watermark"
+        "Status Akun", "Terakhir Login", "Total Memori (MB)", "Masa Aktif", "Teks Watermark",
+        "Show Copyright", "Teks Copyright", "Hide Copyright Until",
+        "Show Developer", "Teks Developer", "Hide Developer Until"
       ]);
     }
-    
-    // Pastikan Kolom 14 & 15 sudah ada header jika sheet lama
-    const headers = sheet.getRange(1, 1, 1, 15).getValues()[0];
+
+    const maxCols = Math.max(sheet.getLastColumn(), 21);
+    const headers = sheet.getRange(1, 1, 1, maxCols).getValues()[0];
     if (!headers[13]) sheet.getRange(1, 14).setValue("Masa Aktif");
     if (!headers[14]) sheet.getRange(1, 15).setValue("Teks Watermark");
+    if (!headers[15]) sheet.getRange(1, 16).setValue("Show Copyright");
+    if (!headers[16]) sheet.getRange(1, 17).setValue("Teks Copyright");
+    if (!headers[17]) sheet.getRange(1, 18).setValue("Hide Copyright Until");
+    if (!headers[18]) sheet.getRange(1, 19).setValue("Show Developer");
+    if (!headers[19]) sheet.getRange(1, 20).setValue("Teks Developer");
+    if (!headers[20]) sheet.getRange(1, 21).setValue("Hide Developer Until");
 
     return sheet;
   } catch (e) {
@@ -37,15 +124,16 @@ function getCentralSheet() {
 }
 
 /**
- * Registrasi Akun Tenant Baru
+ * Registrasi Akun Tenant Baru (Otomatis Masuk NAKA_PASS_SYSTEM/Tenants/)
  */
 function registerTenantAccount(data) {
+  const lock = LockService.getScriptLock();
   try {
+    lock.waitLock(15000);
     const sheet = getCentralSheet();
     if (!sheet) return { success: false, message: "Gagal membuka Database Pusat." };
 
     const values = sheet.getDataRange().getValues();
-    
     for (let i = 1; i < values.length; i++) {
       if (values[i][2] && values[i][2].toString().toLowerCase() === data.username.toLowerCase()) {
         return { success: false, message: "Username sudah terdaftar! Gunakan username lain." };
@@ -55,16 +143,24 @@ function registerTenantAccount(data) {
     const tenantId = "TNT_" + new Date().getTime();
     const regDate = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
 
-    // Default Masa Aktif: 1 Tahun dari Hari Ini
     const nextYear = new Date();
     nextYear.setFullYear(nextYear.getFullYear() + 1);
     const expiryDate = data.expiryDate || Utilities.formatDate(nextYear, "GMT+7", "yyyy-MM-dd");
     const watermarkText = data.watermarkText || "Masa aktif Anda perlu diperpanjang";
 
-    const folder = DriveApp.createFolder(`NAKA_PASS_${data.bankName}_${tenantId}`);
+    // Buat Folder Tenant langsung di dalam NAKA_PASS_SYSTEM/Tenants/
+    const tenantsParent = getTenantsParentFolder_();
+    const safeBankName = (data.bankName || "BANK").toString().trim();
+    const folder = tenantsParent.createFolder(`NAKA_PASS_${safeBankName}_${tenantId}`);
     const folderId = folder.getId();
 
-    const tenantSS = SpreadsheetApp.create(`DB_NAKA_PASS_${data.bankName}`);
+    // Buat Subfolder Terstruktur di Dalam Folder Akun Tenant
+    const logoFolder = getOrCreateFolderByName_(folder, TENANT_SUBFOLDERS.LOGO);
+    getOrCreateFolderByName_(folder, TENANT_SUBFOLDERS.MEDIA);
+    getOrCreateFolderByName_(folder, TENANT_SUBFOLDERS.PHOTO);
+
+    // Buat Spreadsheet DB Tenant dan pindahkan ke Folder Akun Tenant
+    const tenantSS = SpreadsheetApp.create(`DB_NAKA_PASS_${safeBankName}`);
     const tenantSSFile = DriveApp.getFileById(tenantSS.getId());
     tenantSSFile.moveTo(folder);
     const tenantSSId = tenantSS.getId();
@@ -75,7 +171,7 @@ function registerTenantAccount(data) {
     }
     sheetQueue.clear();
     sheetQueue.appendRow(["ID Unik", "Tanggal", "Kode Antrian", "Kategori", "Nama Nasabah", "Status", "Loket Dilayani", "URL Foto Nasabah"]);
-    
+
     let sheetState = tenantSS.getSheetByName("App_State");
     if (!sheetState) {
       sheetState = tenantSS.insertSheet("App_State");
@@ -85,19 +181,25 @@ function registerTenantAccount(data) {
     sheetState.appendRow(["last_update", new Date().getTime().toString()]);
     sheetState.appendRow(["expiry_date", expiryDate]);
     sheetState.appendRow(["watermark_text", watermarkText]);
-    
+    sheetState.appendRow(["show_copyright", "Y"]);
+    sheetState.appendRow(["copyright_text", "© 2026 NAKA-Pass. All Rights Reserved."]);
+    sheetState.appendRow(["copyright_hide_until", ""]);
+    sheetState.appendRow(["show_developer", "Y"]);
+    sheetState.appendRow(["developer_text", "Developed by Ardinaka Digital"]);
+    sheetState.appendRow(["developer_hide_until", ""]);
+
     const defaultConfig = {
       tellers: 3,
       sa: 2,
       pinTeller: "1",
       pinSA: "2",
-      bankName: data.bankName || "BANK JATIM",
+      bankName: safeBankName || "BANK JATIM",
       branchDetail: "CABANG BATAM",
       theme: "merah",
       voiceGender: "female",
       bannerInterval: 5,
       mediaMode: "both",
-      runningText: `Selamat datang di ${data.bankName}. Mengutamakan Kepuasan dan Kenyamanan Nasabah. Jam Operasional: 08:00 - 15:30 WIB.`,
+      runningText: `Selamat datang di ${safeBankName}. Mengutamakan Kepuasan dan Kenyamanan Nasabah. Jam Operasional: 08:00 - 15:30 WIB.`,
       depositoData: [
         { tenor: "1 Bulan", rate: "3,25 %" },
         { tenor: "3 Bulan", rate: "3,25 %" },
@@ -119,7 +221,7 @@ function registerTenantAccount(data) {
       ],
       valasUpdateText: "Update pada: " + Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy") + " 08:30 WIB",
       promoSlots: [
-        { type: "image", url: "https://placehold.co/800x400/8B0000/FFFFFF?text=" + encodeURIComponent(data.bankName) },
+        { type: "image", url: "https://placehold.co/800x400/8B0000/FFFFFF?text=" + encodeURIComponent(safeBankName) },
         { type: "image", url: "https://placehold.co/800x400/004D40/FFFFFF?text=Layanan+Perbankan+Digital" },
         { type: "image", url: "https://placehold.co/800x400/0D47A1/FFFFFF?text=Prioritas+Kenyamanan+Nasabah" }
       ]
@@ -131,23 +233,27 @@ function registerTenantAccount(data) {
 
     let logoUrl = "";
     if (data.logoBase64 && data.logoBase64.startsWith("data:image")) {
-      logoUrl = saveLogoToFolder(folder, data.logoBase64, tenantId);
+      logoUrl = saveLogoToFolder(logoFolder, data.logoBase64, tenantId);
     }
 
     sheet.appendRow([
-      tenantId, regDate, data.username, data.password, data.bankName,
+      tenantId, regDate, data.username, data.password, safeBankName,
       data.email, data.alamat, logoUrl, folderId, tenantSSId, "ACTIVE", "-", "0.10",
-      expiryDate, watermarkText
+      expiryDate, watermarkText,
+      "Y", "© 2026 NAKA-Pass. All Rights Reserved.", "",
+      "Y", "Developed by Ardinaka Digital", ""
     ]);
 
     return { success: true, message: "Pendaftaran Akun Berhasil Diproses!" };
   } catch (err) {
     return { success: false, error: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }
 
 /**
- * Otentikasi Login Tenant
+ * Otentikasi Login Tenant (Termasuk Sinkronisasi Footer Branding)
  */
 function authenticateTenant(username, password) {
   try {
@@ -174,6 +280,14 @@ function authenticateTenant(username, password) {
         const watermarkText = data[i][14] || "Masa aktif Anda perlu diperpanjang";
         const isExpired = todayStr > expiryDate;
 
+        const showCopyright = (data[i][15] !== undefined && data[i][15] !== "") ? String(data[i][15]) : "Y";
+        const copyrightText = data[i][16] ? String(data[i][16]) : "© 2026 NAKA-Pass. All Rights Reserved.";
+        const copyrightHideUntil = (data[i][17] instanceof Date) ? Utilities.formatDate(data[i][17], "GMT+7", "yyyy-MM-dd") : (data[i][17] ? String(data[i][17]) : "");
+
+        const showDeveloper = (data[i][18] !== undefined && data[i][18] !== "") ? String(data[i][18]) : "Y";
+        const developerText = data[i][19] ? String(data[i][19]) : "Developed by Ardinaka Digital";
+        const developerHideUntil = (data[i][20] instanceof Date) ? Utilities.formatDate(data[i][20], "GMT+7", "yyyy-MM-dd") : (data[i][20] ? String(data[i][20]) : "");
+
         return {
           success: true,
           isDev: false,
@@ -188,7 +302,13 @@ function authenticateTenant(username, password) {
             spreadsheetId: data[i][9],
             expiryDate: expiryDate,
             watermarkText: watermarkText,
-            isExpired: isExpired
+            isExpired: isExpired,
+            showCopyright: showCopyright,
+            copyrightText: copyrightText,
+            copyrightHideUntil: copyrightHideUntil,
+            showDeveloper: showDeveloper,
+            developerText: developerText,
+            developerHideUntil: developerHideUntil
           }
         };
       }
@@ -205,11 +325,11 @@ function saveLogoToFolder(folder, base64Data, tenantId) {
     const contentType = splitData[0].match(/:(.*?);/)[1];
     const bytes = Utilities.base64Decode(splitData[1]);
     const blob = Utilities.newBlob(bytes, contentType, `Logo_${tenantId}_${new Date().getTime()}.png`);
-    
+
     const file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return "https://lh3.googleusercontent.com/d/" + file.getId();
-  } catch(e) {
+  } catch (e) {
     return "";
   }
 }

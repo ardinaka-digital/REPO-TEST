@@ -1,17 +1,21 @@
-/**
- * ============================================================================
- * FILE: GS_Kiosk.gs
- * DESKRIPSI: Backend Kios Cetak Tiket & Engine Synchronous Real-time per Tenant
- * ============================================================================
- */
+// ============================================================================
+// FILE: GS_Kiosk.gs (VERSI FINAL UPGRADE LENGKAP)
+// FUNGSI: Backend Kios Cetak Tiket (LockService), Foto ke Subfolder, & Sync
+// ============================================================================
 
+/**
+ * Menyimpan Tiket Antrian Baru dengan Proteksi LockService
+ */
 function saveQueueTicket(tenantSSId, folderId, data) {
+  const lock = LockService.getScriptLock();
   try {
     if (!tenantSSId) return { success: false, error: "Spreadsheet ID Kosong" };
+    lock.waitLock(10000);
+
     const ss = SpreadsheetApp.openById(tenantSSId);
     const sheet = ss.getSheetByName("Data_Antrian");
     if (!sheet) return { success: false, error: "Sheet Data_Antrian Tidak Ditemukan" };
-    
+
     let photoUrl = "-";
     if (data.photoBase64 && data.photoBase64.startsWith("data:image")) {
       photoUrl = uploadCustomerPhoto(folderId, data.photoBase64, data.code);
@@ -21,24 +25,29 @@ function saveQueueTicket(tenantSSId, folderId, data) {
     const timeStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
 
     sheet.appendRow([ticketId, timeStr, data.code, data.category, data.customerName || "-", "WAITING", "-", photoUrl]);
-    
+
     updateTenantStateKey(ss, "last_update", new Date().getTime().toString());
     return { success: true, code: data.code, photoUrl: photoUrl };
   } catch (err) {
     return { success: false, error: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }
 
+/**
+ * Upload Foto Nasabah Kiosk ke Subfolder 03_Foto_Nasabah Milik Akun
+ */
 function uploadCustomerPhoto(folderId, base64Data, ticketCode) {
   try {
     if (!folderId) return "-";
-    const folder = DriveApp.getFolderById(folderId);
+    const photoFolder = getTenantSubfolder_(folderId, TENANT_SUBFOLDERS.PHOTO);
     const splitData = base64Data.split(",");
     const contentType = splitData[0].match(/:(.*?);/)[1];
     const bytes = Utilities.base64Decode(splitData[1]);
     const blob = Utilities.newBlob(bytes, contentType, `Foto_${ticketCode}_${new Date().getTime()}.jpg`);
-    
-    const file = folder.createFile(blob);
+
+    const file = photoFolder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return "https://lh3.googleusercontent.com/d/" + file.getId();
   } catch (e) {
@@ -46,6 +55,9 @@ function uploadCustomerPhoto(folderId, base64Data, ticketCode) {
   }
 }
 
+/**
+ * Menyimpan Pengaturan Margin Printer Thermal
+ */
 function savePrinterMargin(tenantSSId, marginMm) {
   try {
     if (!tenantSSId) return { success: false, error: "Spreadsheet ID Kosong" };
@@ -60,7 +72,7 @@ function savePrinterMargin(tenantSSId, marginMm) {
 
 /**
  * FUNGSI TUNGGAL SYNC REALTIME TENANT
- * Membaca data antrian, config granular, serta verifikasi masa aktif dari Database Pusat
+ * Membaca data antrian, config granular, footer branding, & masa aktif
  */
 function getTenantRealtimeSync(tenantSSId) {
   try {
@@ -75,14 +87,21 @@ function getTenantRealtimeSync(tenantSSId) {
     const stateMap = {};
     for (let i = 1; i < stateValues.length; i++) {
       if (stateValues[i][0]) {
-        stateMap[stateValues[i][0]] = stateValues[i][1];
+        stateMap[stateValues[i][0].toString()] = stateValues[i][1];
       }
     }
 
-    // Ambil Expiry & Watermark langsung dari Database Pusat secara akurat
     let expiryDate = stateMap["expiry_date"] || "2099-12-31";
     let watermarkText = stateMap["watermark_text"] || "Masa aktif Anda perlu diperpanjang";
     let isExpired = false;
+
+    let showCopyright = (stateMap["show_copyright"] !== undefined && stateMap["show_copyright"] !== "") ? String(stateMap["show_copyright"]) : "Y";
+    let copyrightText = stateMap["copyright_text"] ? String(stateMap["copyright_text"]) : "© 2026 NAKA-Pass. All Rights Reserved.";
+    let copyrightHideUntil = stateMap["copyright_hide_until"] ? String(stateMap["copyright_hide_until"]) : "";
+
+    let showDeveloper = (stateMap["show_developer"] !== undefined && stateMap["show_developer"] !== "") ? String(stateMap["show_developer"]) : "Y";
+    let developerText = stateMap["developer_text"] ? String(stateMap["developer_text"]) : "Developed by Ardinaka Digital";
+    let developerHideUntil = stateMap["developer_hide_until"] ? String(stateMap["developer_hide_until"]) : "";
 
     const centralSheet = getCentralSheet();
     if (centralSheet) {
@@ -93,6 +112,22 @@ function getTenantRealtimeSync(tenantSSId) {
           expiryDate = centralData[j][13] ? Utilities.formatDate(new Date(centralData[j][13]), "GMT+7", "yyyy-MM-dd") : expiryDate;
           watermarkText = centralData[j][14] || watermarkText;
           isExpired = todayStr > expiryDate;
+
+          if (centralData[j][15] !== undefined && centralData[j][15] !== "") showCopyright = String(centralData[j][15]);
+          if (centralData[j][16]) copyrightText = String(centralData[j][16]);
+          if (centralData[j][17]) {
+            copyrightHideUntil = (centralData[j][17] instanceof Date)
+              ? Utilities.formatDate(centralData[j][17], "GMT+7", "yyyy-MM-dd")
+              : String(centralData[j][17]);
+          }
+
+          if (centralData[j][18] !== undefined && centralData[j][18] !== "") showDeveloper = String(centralData[j][18]);
+          if (centralData[j][19]) developerText = String(centralData[j][19]);
+          if (centralData[j][20]) {
+            developerHideUntil = (centralData[j][20] instanceof Date)
+              ? Utilities.formatDate(centralData[j][20], "GMT+7", "yyyy-MM-dd")
+              : String(centralData[j][20]);
+          }
           break;
         }
       }
@@ -107,7 +142,7 @@ function getTenantRealtimeSync(tenantSSId) {
     for (let i = 1; i < logValues.length; i++) {
       const row = logValues[i];
       if (!row || (!row[0] && !row[2])) continue;
-      
+
       let timeStr = "";
       if (row[1] instanceof Date) {
         timeStr = Utilities.formatDate(row[1], "GMT+7", "yyyy-MM-dd HH:mm:ss");
@@ -124,8 +159,8 @@ function getTenantRealtimeSync(tenantSSId) {
       const isToday = timeStr.startsWith(todayPrefix) || timeStr.includes(todayPrefix);
 
       if (isToday) {
-        if (code && code.includes('-')) {
-          const parts = code.split('-');
+        if (code && code.includes("-")) {
+          const parts = code.split("-");
           const numPart = parseInt(parts[1], 10);
           if (!isNaN(numPart) && cat && lastSeqNumbers.hasOwnProperty(cat)) {
             if (numPart > lastSeqNumbers[cat]) {
@@ -150,7 +185,7 @@ function getTenantRealtimeSync(tenantSSId) {
 
     // 1. BASE CONFIG
     let parsedConfig = {};
-    try { parsedConfig = JSON.parse(stateMap["app_config"] || "{}"); } catch(e){}
+    try { parsedConfig = JSON.parse(stateMap["app_config"] || "{}"); } catch (e) {}
 
     // 2. MERGE SUB-KEYS GRANULAR
     if (stateMap["cfg_branding"]) {
@@ -160,7 +195,7 @@ function getTenantRealtimeSync(tenantSSId) {
         if (b.branchDetail) parsedConfig.branchDetail = b.branchDetail;
         if (b.branchAddress) parsedConfig.branchAddress = b.branchAddress;
         if (b.logoUrl) parsedConfig.logoUrl = b.logoUrl;
-      } catch(e){}
+      } catch (e) {}
     }
 
     if (stateMap["cfg_theme"]) parsedConfig.theme = stateMap["cfg_theme"];
@@ -170,7 +205,7 @@ function getTenantRealtimeSync(tenantSSId) {
         const d = JSON.parse(stateMap["cfg_deposito"]);
         if (d.title) parsedConfig.depositoTitle = d.title;
         if (d.data) parsedConfig.depositoData = d.data;
-      } catch(e){}
+      } catch (e) {}
     }
 
     if (stateMap["cfg_giro"]) {
@@ -178,7 +213,7 @@ function getTenantRealtimeSync(tenantSSId) {
         const g = JSON.parse(stateMap["cfg_giro"]);
         if (g.title) parsedConfig.giroTitle = g.title;
         if (g.data) parsedConfig.giroData = g.data;
-      } catch(e){}
+      } catch (e) {}
     }
 
     if (stateMap["cfg_valas"]) {
@@ -187,7 +222,7 @@ function getTenantRealtimeSync(tenantSSId) {
         if (v.title) parsedConfig.valasTitle = v.title;
         if (v.data) parsedConfig.valasData = v.data;
         if (v.updateText) parsedConfig.valasUpdateText = v.updateText;
-      } catch(e){}
+      } catch (e) {}
     }
 
     if (stateMap["cfg_running"]) parsedConfig.runningText = stateMap["cfg_running"];
@@ -199,18 +234,18 @@ function getTenantRealtimeSync(tenantSSId) {
         if (q.sa) parsedConfig.sa = q.sa;
         if (q.pinTeller) parsedConfig.pinTeller = q.pinTeller;
         if (q.pinSA) parsedConfig.pinSA = q.pinSA;
-      } catch(e){}
+      } catch (e) {}
     }
 
     // 3. MEDIA BANNER SYNC
     let promoSlots = [];
     if (stateMap["media_promo_banner"]) {
-      try { promoSlots = JSON.parse(stateMap["media_promo_banner"]); } catch(e){}
+      try { promoSlots = JSON.parse(stateMap["media_promo_banner"]); } catch (e) {}
     }
     if (!promoSlots || promoSlots.length === 0) {
       for (let key in stateMap) {
         if (key.indexOf("promo_slot_") === 0) {
-          try { promoSlots.push(JSON.parse(stateMap[key])); } catch(e){}
+          try { promoSlots.push(JSON.parse(stateMap[key])); } catch (e) {}
         }
       }
     }
@@ -220,7 +255,7 @@ function getTenantRealtimeSync(tenantSSId) {
     parsedConfig.promoSlots = promoSlots;
 
     let parsedCallState = {};
-    try { parsedCallState = JSON.parse(stateMap["call_state"] || "{}"); } catch(e){}
+    try { parsedCallState = JSON.parse(stateMap["call_state"] || "{}"); } catch (e) {}
 
     return {
       success: true,
@@ -229,6 +264,12 @@ function getTenantRealtimeSync(tenantSSId) {
       expiryDate: expiryDate,
       watermarkText: watermarkText,
       isExpired: isExpired,
+      showCopyright: showCopyright,
+      copyrightText: copyrightText,
+      copyrightHideUntil: copyrightHideUntil,
+      showDeveloper: showDeveloper,
+      developerText: developerText,
+      developerHideUntil: developerHideUntil,
       config: parsedConfig,
       callState: parsedCallState,
       queues: queues,
@@ -238,22 +279,4 @@ function getTenantRealtimeSync(tenantSSId) {
   } catch (err) {
     return { success: false, error: err.toString() };
   }
-}
-
-function updateTenantStateKey(ss, key, valueStr) {
-  try {
-    let sheet = ss.getSheetByName("App_State");
-    if (!sheet) {
-      sheet = ss.insertSheet("App_State");
-      sheet.appendRow(["Key", "Value"]);
-    }
-    const data = sheet.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) {
-      if (data[i][0] === key) {
-        sheet.getRange(i + 1, 2).setValue(valueStr);
-        return;
-      }
-    }
-    sheet.appendRow([key, valueStr]);
-  } catch(e) {}
 }
