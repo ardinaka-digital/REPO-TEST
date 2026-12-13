@@ -9,6 +9,9 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="dns-prefetch" href="//cdn.tailwindcss.com">
+    <link rel="dns-prefetch" href="//cdnjs.cloudflare.com">
+    <link rel="dns-prefetch" href="//fonts.googleapis.com">
     <title>NAKA-Pass - Sistem Antrian Multi-Tenant Perbankan</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -85,7 +88,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
 
     <!-- OVERLAY WATERMARK EXPIRED (TAMPIL OTOMATIS DI ATAS SELURUH HALAMAN) -->
     <div id="developerWatermarkOverlay" class="fixed inset-0 pointer-events-none z-[9999] hidden flex items-center justify-center overflow-hidden select-none">
-        <div class="transform -rotate-12 text-center px-8 py-6 rounded-3xl border-8 border-red-600/40 bg-red-600/15 backdrop-blur-[2px] max-w-5xl shadow-[0_0_80px_rgba(220,38,38,0.3)]">
+        <div class="transform -rotate-12 text-center px-8 py-6 rounded-3xl border-8 border-red-600/40 bg-red-600/15 max-w-5xl shadow-[0_0_80px_rgba(220,38,38,0.3)]">
             <p id="watermarkDisplayText" class="text-4xl sm:text-6xl md:text-7xl font-black uppercase text-red-600/60 tracking-wider leading-tight drop-shadow-2xl">
                 MASA AKTIF ANDA PERLU DIPERPANJANG
             </p>
@@ -98,18 +101,18 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
     <!-- HEADER UTAMA MASTER SHELL -->
     <header id="mainHeader" class="bg-dynamic-header text-white shadow-lg sticky top-0 z-40 shrink-0">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-2.5 cursor-pointer" onclick="window.switchTab('kiosk')">
-                <img id="appHeaderLogo" src="" class="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 hidden" alt="Logo Bank">
-                <div id="appHeaderLogoFallback" class="w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-xl flex items-center justify-center font-extrabold text-jatim-red text-base sm:text-xl shadow-md border-2 border-amber-400">
+            <div class="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer min-w-0 flex-1 md:flex-initial mr-2" onclick="window.switchTab('kiosk')">
+                <img id="appHeaderLogo" src="" class="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 hidden shrink-0" alt="Logo Bank">
+                <div id="appHeaderLogoFallback" class="w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-xl flex items-center justify-center font-extrabold text-jatim-red text-base sm:text-xl shadow-md border-2 border-amber-400 shrink-0">
                     BJ
                 </div>
-                <div>
-                    <h1 id="appHeaderTitle" class="text-sm sm:text-lg font-bold tracking-tight leading-tight">BANK JATIM</h1>
-                    <p id="appHeaderSubtitle" class="text-[10px] sm:text-xs text-amber-300 font-medium">Cabang Batam</p>
+                <div class="min-w-0">
+                    <h1 id="appHeaderTitle" class="text-xs sm:text-lg font-bold tracking-tight leading-tight truncate">BANK JATIM</h1>
+                    <p id="appHeaderSubtitle" class="text-[10px] sm:text-xs text-amber-300 font-medium truncate">Cabang Batam</p>
                 </div>
             </div>
 
-            <nav class="hidden md:flex items-center space-x-1 bg-black/20 p-1 rounded-xl backdrop-blur-md">
+            <nav class="hidden md:flex items-center space-x-1 bg-black/20 p-1 rounded-xl">
                 <button id="nav-kiosk" onclick="window.switchTab('kiosk')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 bg-white/20 text-white shadow">
                     <i class="fa-solid fa-ticket"></i>
                     <span>Kios Antrian</span>
@@ -156,12 +159,28 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
     <?!= include('HTML_Developer'); ?>
 
     <!-- TOAST NOTIFICATION CONTAINER -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col space-y-2 pointer-events-none"></div>
+    <div id="toastContainer" class="fixed bottom-16 md:bottom-5 right-3 sm:right-5 left-3 sm:left-auto z-[110] flex flex-col space-y-2 pointer-events-none"></div>
 
-    <footer id="mainFooter" class="py-2 px-4 border-t border-slate-200 dark:border-slate-800 bg-dynamic-card text-center text-[10px] sm:text-[11px] text-slate-500 shrink-0">
+    <footer id="mainFooter" class="py-2 px-4 pb-16 md:pb-2 border-t border-slate-200 dark:border-slate-800 bg-dynamic-card text-center text-[10px] sm:text-[11px] text-slate-500 shrink-0">
         <p id="footerCopyrightText">© 2026 NAKA-PASS • All Rights Reserved</p>
         <p id="footerDeveloperText" class="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-dynamic-primary mt-0.5">Developed by Ardinaka Digital</p>
     </footer>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (KHUSUS HP / LAYAR KECIL < 768px) -->
+    <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-dynamic-header text-white border-t border-white/15 shadow-[0_-4px_16px_rgba(0,0,0,0.15)] grid grid-cols-3 h-14">
+        <button id="mnav-kiosk" onclick="window.switchTab('kiosk')" class="flex flex-col items-center justify-center space-y-0.5 text-[10px] font-bold bg-white/15 text-white transition-all">
+            <i class="fa-solid fa-ticket text-sm"></i>
+            <span>Kios</span>
+        </button>
+        <button id="mnav-display" onclick="window.switchTab('display')" class="flex flex-col items-center justify-center space-y-0.5 text-[10px] font-semibold text-white/75 hover:text-white transition-all">
+            <i class="fa-solid fa-tv text-sm"></i>
+            <span>Display TV</span>
+        </button>
+        <button id="mnav-staff" onclick="window.switchTab('staff')" class="flex flex-col items-center justify-center space-y-0.5 text-[10px] font-semibold text-white/75 hover:text-white transition-all">
+            <i class="fa-solid fa-desktop text-sm"></i>
+            <span>Loket Staff</span>
+        </button>
+    </nav>
 
     <!-- SCRIPT CORE GLOBAL STATE, ROUTER & REALTIME SYNC ENGINE -->
     <script>
@@ -366,6 +385,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
             try {
                 var tid = (window.currentTenant && window.currentTenant.spreadsheetId) ? window.currentTenant.spreadsheetId : 'default';
                 localStorage.setItem('naka_active_tab_' + tid, tab);
+                localStorage.setItem('naka_last_active_tab', tab);
                 if (window.location && window.history && window.history.replaceState) {
                     window.history.replaceState(null, '', '#' + tab);
                 }
@@ -390,15 +410,29 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 }
             });
 
+            ['kiosk', 'display', 'staff'].forEach(t => {
+                const mBtn = document.getElementById(`mnav-${t}`);
+                if (mBtn) {
+                    if (t === tab) {
+                        mBtn.className = "flex flex-col items-center justify-center space-y-0.5 text-[10px] font-extrabold bg-white/20 text-white border-t-2 border-amber-300 transition-all";
+                    } else {
+                        mBtn.className = "flex flex-col items-center justify-center space-y-0.5 text-[10px] font-semibold text-white/75 hover:text-white transition-all";
+                    }
+                }
+            });
+
             const header = document.getElementById('mainHeader');
             const footer = document.getElementById('mainFooter');
-            
+            const mNav = document.getElementById('mobileBottomNav');
+
             if (tab === 'display') {
                 if (header) header.classList.add('hidden');
                 if (footer) footer.classList.add('hidden');
+                if (mNav) mNav.classList.add('hidden');
             } else {
                 if (header) header.classList.remove('hidden');
                 if (footer) footer.classList.remove('hidden');
+                if (mNav) mNav.classList.remove('hidden');
             }
 
             if (tab === 'staff' && window.state.authenticatedStaffRole && typeof window.updateStaffPanel === 'function') {
@@ -721,16 +755,12 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                         const authOverlay = document.getElementById('authOverlay');
                         if (authOverlay) authOverlay.classList.add('hidden');
                         
-                        window.applyTenantBranding();
-                        window.restoreQueueStateFromLocalStorage();
-                        window.restoreConfigFromLocalStorage();
-                        window.startTenantPolling();
-                        window.checkAccountExpiryStatus();
-
-                        // Pulihkan halaman/tab terakhir yang dibuka di perangkat/browser ini
+                        // Pulihkan halaman/tab terakhir SEGERA sebelum polling agar tampilan langsung siap meski koneksi lambat/putus
                         try {
                             var hashTab = (window.location.hash || '').replace('#', '').trim();
-                            var savedTab = localStorage.getItem('naka_active_tab_' + tenant.spreadsheetId) || localStorage.getItem('naka_active_tab_default');
+                            var savedTab = localStorage.getItem('naka_active_tab_' + tenant.spreadsheetId)
+                                || localStorage.getItem('naka_last_active_tab')
+                                || localStorage.getItem('naka_active_tab_default');
                             var targetTab = ['kiosk', 'display', 'staff', 'supervisor'].includes(hashTab)
                                 ? hashTab
                                 : (['kiosk', 'display', 'staff', 'supervisor'].includes(savedTab) ? savedTab : 'kiosk');
@@ -739,6 +769,12 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                             }
                             window.switchTab(targetTab);
                         } catch (errTab) {}
+
+                        window.applyTenantBranding();
+                        window.restoreQueueStateFromLocalStorage();
+                        window.restoreConfigFromLocalStorage();
+                        window.startTenantPolling();
+                        window.checkAccountExpiryStatus();
 
                         window.showToast(`Sesi dipulihkan. Selamat datang kembali ${tenant.bankName}!`, 'info');
                     }
@@ -756,9 +792,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
 
         // EVENT INIT ON LOAD
         window.addEventListener('DOMContentLoaded', () => {
-            if (typeof window.hideSplashScreen === 'function') {
-                setTimeout(window.hideSplashScreen, 2000);
-            }
+            // Splash dikelola berurutan cepat oleh HTML_Splash.html (~0.85s) tanpa bentrok timer
             setInterval(() => {
                 const now = new Date();
                 const clockEl = document.getElementById('tvClock');
