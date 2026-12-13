@@ -1,0 +1,728 @@
+<!--
+============================================================================
+FILE: index.html
+DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & Layout Shell)
+============================================================================
+-->
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NAKA-Pass - Sistem Antrian Multi-Tenant Perbankan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js Sound Chime -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['Share Tech Mono', 'monospace'],
+                    },
+                    colors: {
+                        jatim: {
+                            red: '#C8102E',
+                            darkred: '#8B0000',
+                            gold: '#D4AF37',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --primary-color: #C8102E;
+            --primary-hover: #A00C24;
+            --header-bg: #8B0000;
+            --bg-color: #FFF5F5;
+            --card-bg: #FFFFFF;
+            --text-main: #1E293B;
+            --accent-glow: rgba(200, 16, 46, 0.25);
+        }
+
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        body.theme-merah { --primary-color: #C8102E; --primary-hover: #9E0B22; --header-bg: #8B0000; --bg-color: #FFF5F5; --card-bg: #FFFFFF; --text-main: #1E293B; --accent-glow: rgba(200, 16, 46, 0.25); }
+        body.theme-kuning { --primary-color: #D97706; --primary-hover: #B45309; --header-bg: #78350F; --bg-color: #FFFBEB; --card-bg: #FFFFFF; --text-main: #1E293B; --accent-glow: rgba(217, 119, 6, 0.25); }
+        body.theme-hijau { --primary-color: #059669; --primary-hover: #047857; --header-bg: #064E3B; --bg-color: #ECFDF5; --card-bg: #FFFFFF; --text-main: #1E293B; --accent-glow: rgba(5, 150, 105, 0.25); }
+        body.theme-biru { --primary-color: #2563EB; --primary-hover: #1D4ED8; --header-bg: #1E3A8A; --bg-color: #EFF6FF; --card-bg: #FFFFFF; --text-main: #1E293B; --accent-glow: rgba(37, 99, 235, 0.25); }
+        body.theme-hitam { --primary-color: #38BDF8; --primary-hover: #0284C7; --header-bg: #0F172A; --bg-color: #020617; --card-bg: #0F172A; --text-main: #F8FAFC; --accent-glow: rgba(56, 189, 248, 0.3); }
+        body.theme-terang { --primary-color: #475569; --primary-hover: #334155; --header-bg: #0F172A; --bg-color: #F1F5F9; --card-bg: #FFFFFF; --text-main: #0F172A; --accent-glow: rgba(71, 85, 105, 0.2); }
+
+        .bg-dynamic-primary { background-color: var(--primary-color); }
+        .hover\:bg-dynamic-primary-hover:hover { background-color: var(--primary-hover); }
+        .text-dynamic-primary { color: var(--primary-color); }
+        .border-dynamic-primary { border-color: var(--primary-color); }
+        .bg-dynamic-header { background-color: var(--header-bg); }
+        .bg-dynamic-body { background-color: var(--bg-color); }
+        .bg-dynamic-card { background-color: var(--card-bg); }
+        .text-dynamic-main { color: var(--text-main); }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+
+<body class="theme-merah bg-dynamic-body text-dynamic-main h-full flex flex-col font-sans transition-colors duration-300 select-none overflow-hidden relative">
+
+    <!-- OVERLAY WATERMARK EXPIRED (TAMPIL OTOMATIS DI ATAS SELURUH HALAMAN) -->
+    <div id="developerWatermarkOverlay" class="fixed inset-0 pointer-events-none z-[9999] hidden flex items-center justify-center overflow-hidden select-none">
+        <div class="transform -rotate-12 text-center px-8 py-6 rounded-3xl border-8 border-red-600/40 bg-red-600/15 backdrop-blur-[2px] max-w-5xl shadow-[0_0_80px_rgba(220,38,38,0.3)]">
+            <p id="watermarkDisplayText" class="text-4xl sm:text-6xl md:text-7xl font-black uppercase text-red-600/60 tracking-wider leading-tight drop-shadow-2xl">
+                MASA AKTIF ANDA PERLU DIPERPANJANG
+            </p>
+            <p class="text-xs sm:text-base font-black text-red-700/80 mt-3 tracking-widest uppercase bg-black/40 py-1.5 px-4 rounded-xl inline-block border border-red-500/30">
+                — System Developer Mode Notice (Ardinaka Digital) —
+            </p>
+        </div>
+    </div>
+
+    <!-- HEADER UTAMA MASTER SHELL -->
+    <header id="mainHeader" class="bg-dynamic-header text-white shadow-lg sticky top-0 z-40 shrink-0">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5 cursor-pointer" onclick="window.switchTab('kiosk')">
+                <img id="appHeaderLogo" src="" class="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-xl bg-white p-1 hidden" alt="Logo Bank">
+                <div id="appHeaderLogoFallback" class="w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-xl flex items-center justify-center font-extrabold text-jatim-red text-base sm:text-xl shadow-md border-2 border-amber-400">
+                    BJ
+                </div>
+                <div>
+                    <h1 id="appHeaderTitle" class="text-sm sm:text-lg font-bold tracking-tight leading-tight">BANK JATIM</h1>
+                    <p id="appHeaderSubtitle" class="text-[10px] sm:text-xs text-amber-300 font-medium">Cabang Batam</p>
+                </div>
+            </div>
+
+            <nav class="hidden md:flex items-center space-x-1 bg-black/20 p-1 rounded-xl backdrop-blur-md">
+                <button id="nav-kiosk" onclick="window.switchTab('kiosk')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 bg-white/20 text-white shadow">
+                    <i class="fa-solid fa-ticket"></i>
+                    <span>Kios Antrian</span>
+                </button>
+                <button id="nav-display" onclick="window.switchTab('display')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 hover:bg-white/10 text-white/80">
+                    <i class="fa-solid fa-tv"></i>
+                    <span>Display TV</span>
+                </button>
+                <button id="nav-staff" onclick="window.switchTab('staff')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 hover:bg-white/10 text-white/80">
+                    <i class="fa-solid fa-desktop"></i>
+                    <span>Panel Loket / Staff</span>
+                </button>
+            </nav>
+
+            <div class="flex items-center space-x-1.5 sm:space-x-2">
+                <button onclick="window.openPrinterModal()" id="printerStatusBtn" class="relative p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center text-white" title="Pengaturan Printer">
+                    <i class="fa-solid fa-print text-base sm:text-lg"></i>
+                    <span id="printerDot" class="absolute -top-1 -right-1 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                </button>
+
+                <button onclick="window.openSupervisorAuthModal()" id="supervisorNavBtn" class="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center text-white" title="Pengaturan Supervisor">
+                    <i class="fa-solid fa-gear text-base sm:text-lg"></i>
+                </button>
+
+                <button onclick="window.logoutToAuthOverlay()" class="p-2 sm:p-2.5 rounded-xl bg-red-600/80 hover:bg-red-600 transition-all flex items-center justify-center text-white space-x-1 px-2.5 sm:px-3 text-xs font-bold" title="Kembali ke Menu Login">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden sm:inline">Keluar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- AREA UTAMA PARTIAL VIEWS -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-4 flex flex-col justify-between overflow-y-auto min-h-0">
+        <?!= include('HTML_Kiosk'); ?>
+        <?!= include('HTML_Display'); ?>
+        <?!= include('HTML_Staff'); ?>
+        <?!= include('HTML_Supervisor'); ?>
+    </main>
+
+    <!-- INKLUSI PARTIAL MODALS & OVERLAYS -->
+    <?!= include('HTML_Splash'); ?>
+    <?!= include('HTML_Login'); ?>
+    <?!= include('HTML_Developer'); ?>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col space-y-2 pointer-events-none"></div>
+
+    <footer id="mainFooter" class="py-2 px-4 border-t border-slate-200 dark:border-slate-800 bg-dynamic-card text-center text-[10px] sm:text-[11px] text-slate-500 shrink-0">
+        <p id="footerCopyrightText">© 2026 NAKA-PASS • All Rights Reserved</p>
+        <p id="footerDeveloperText" class="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-dynamic-primary mt-0.5">Developed by Ardinaka Digital</p>
+    </footer>
+
+    <!-- SCRIPT CORE GLOBAL STATE, ROUTER & REALTIME SYNC ENGINE -->
+    <script>
+        window.currentTenant = null;
+        let isPollingStarted = false;
+        let isSyncing = false;
+        let syncWatchdogTimer = null;
+
+        // CORE GLOBAL APP STATE
+        window.state = {
+            activeTab: 'kiosk',
+            previousTab: 'kiosk',
+            bankName: 'BANK JATIM',
+            branchDetail: 'CABANG BATAM',
+            branchAddress: 'Jl. Engku Putri No. 8, Batam Center',
+            theme: 'merah',
+            printerConnected: true,
+            printerMode: 'native_driver',
+            printerDeviceName: 'Driver POS (58mm/80mm)',
+            printerMarginLeft: 0,
+            currentTicket: null,
+            staffPins: { Teller: '1', SA: '2' },
+            authenticatedStaffRole: null,
+            counters: { Teller: 3, SA: 2 },
+            queues: { Teller: [], SA: [] },
+            ticketHistory: [],
+            lastQueueNumbers: { Teller: 0, SA: 0 },
+            lastIssuedCodes: { Teller: '-', SA: '-' },
+            counterStatus: {},
+            voiceGender: 'female',
+            bannerInterval: 5,
+            promoSlots: [],
+            runningText: 'Selamat datang di Bank Jatim Cabang Batam. Mengutamakan Kepuasan dan Kenyamanan Nasabah.',
+            depositoData: [
+                { tenor: '1 Bulan', rate: '3,25 %' }, { tenor: '3 Bulan', rate: '3,25 %' },
+                { tenor: '6 Bulan', rate: '3,25 %' }, { tenor: '12 Bulan', rate: '3,50 %' }, { tenor: '24 Bulan', rate: '3,75 %' }
+            ],
+            giroData: [
+                { tier: '0 < 5 Jt', rate: '0 %' }, { tier: '5 Jt - 25 Jt', rate: '0,5 %' },
+                { tier: '25 Jt < 100 Jt', rate: '1,00 %' }, { tier: '> 1 M', rate: '2 %' }
+            ],
+            valasData: [
+                { code: 'USD', ttBeli: '15.420', ttJual: '15.580', bnBeli: '15.390', bnJual: '15.610' },
+                { code: 'SGD', ttBeli: '11.850', ttJual: '11.980', bnBeli: '11.820', bnJual: '12.010' },
+                { code: 'EUR', ttBeli: '16.950', ttJual: '17.150', bnBeli: '16.900', bnJual: '17.200' }
+            ],
+            valasUpdateText: 'Update pada: 28/09/2026 08:30 WIB',
+            lastCallCode: null
+        };
+
+        /**
+         * FUNGSI REALTIME FOOTER BRANDING CHECKER & RENDERER (INDEX MASTER)
+         */
+        window.applyTenantFooterBranding = function(footerCfg) {
+            const elFooter = document.getElementById('mainFooter');
+            const elCopyright = document.getElementById('footerCopyrightText');
+            const elDeveloper = document.getElementById('footerDeveloperText');
+
+            if (!elFooter) return;
+
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            // Default Values
+            let showCpy = true;
+            let cpyText = "© 2026 NAKA-Pass. All Rights Reserved.";
+            let cpyHideUntil = "";
+
+            let showDev = true;
+            let devText = "Developed by Ardinaka Digital";
+            let devHideUntil = "";
+
+            if (footerCfg) {
+                showCpy = (footerCfg.showCopyright === 'Y' || footerCfg.showCopyright === true || footerCfg.show_copyright === 'Y');
+                if (footerCfg.copyrightText || footerCfg.copyright_text) cpyText = footerCfg.copyrightText || footerCfg.copyright_text;
+                if (footerCfg.copyrightHideUntil || footerCfg.copyright_hide_until) cpyHideUntil = footerCfg.copyrightHideUntil || footerCfg.copyright_hide_until;
+
+                showDev = (footerCfg.showDeveloper === 'Y' || footerCfg.showDeveloper === true || footerCfg.show_developer === 'Y');
+                if (footerCfg.developerText || footerCfg.developer_text) devText = footerCfg.developerText || footerCfg.developer_text;
+                if (footerCfg.developerHideUntil || footerCfg.developer_hide_until) devHideUntil = footerCfg.developerHideUntil || footerCfg.developer_hide_until;
+            } else if (window.currentTenant) {
+                showCpy = (window.currentTenant.showCopyright === 'Y' || window.currentTenant.showCopyright === true || window.currentTenant.show_copyright === 'Y');
+                if (window.currentTenant.copyrightText || window.currentTenant.copyright_text) cpyText = window.currentTenant.copyrightText || window.currentTenant.copyright_text;
+                if (window.currentTenant.copyrightHideUntil || window.currentTenant.copyright_hide_until) cpyHideUntil = window.currentTenant.copyrightHideUntil || window.currentTenant.copyright_hide_until;
+
+                showDev = (window.currentTenant.showDeveloper === 'Y' || window.currentTenant.showDeveloper === true || window.currentTenant.show_developer === 'Y');
+                if (window.currentTenant.developerText || window.currentTenant.developer_text) devText = window.currentTenant.developerText || window.currentTenant.developer_text;
+                if (window.currentTenant.developerHideUntil || window.currentTenant.developer_hide_until) devHideUntil = window.currentTenant.developerHideUntil || window.currentTenant.developer_hide_until;
+            }
+
+            // LOGIKA VISIBILITAS LINE 1 (COPYRIGHT)
+            let isCpyVisible = true;
+            if (showCpy) {
+                isCpyVisible = true;
+            } else {
+                if (cpyHideUntil && cpyHideUntil !== "") {
+                    isCpyVisible = (todayStr > cpyHideUntil); // Otomatis TAMPIL KEMBALI jika tanggal saat ini sudah melewati cpyHideUntil
+                } else {
+                    isCpyVisible = false; // Sembunyi Permanen
+                }
+            }
+
+            // LOGIKA VISIBILITAS LINE 2 (DEVELOPER)
+            let isDevVisible = true;
+            if (showDev) {
+                isDevVisible = true;
+            } else {
+                if (devHideUntil && devHideUntil !== "") {
+                    isDevVisible = (todayStr > devHideUntil); // Otomatis TAMPIL KEMBALI jika tanggal saat ini sudah melewati devHideUntil
+                } else {
+                    isDevVisible = false; // Sembunyi Permanen
+                }
+            }
+
+            if (elCopyright) {
+                elCopyright.innerText = cpyText;
+                if (isCpyVisible) elCopyright.classList.remove('hidden');
+                else elCopyright.classList.add('hidden');
+            }
+
+            if (elDeveloper) {
+                elDeveloper.innerText = devText;
+                if (isDevVisible) elDeveloper.classList.remove('hidden');
+                else elDeveloper.classList.add('hidden');
+            }
+
+            // Jika dua-duanya tersembunyi, sembunyikan seluruh kontainer footer
+            if (!isCpyVisible && !isDevVisible) {
+                elFooter.classList.add('hidden');
+            } else {
+                if (window.state && window.state.activeTab !== 'display') {
+                    elFooter.classList.remove('hidden');
+                }
+            }
+        };
+
+        /**
+         * FUNGSI REALTIME WATERMARK EXPIRED CHECKER
+         */
+        window.checkAccountExpiryStatus = function() {
+            var overlay = document.getElementById('developerWatermarkOverlay');
+            var displayText = document.getElementById('watermarkDisplayText');
+
+            if (!window.currentTenant) {
+                if (overlay) overlay.classList.add('hidden');
+                return;
+            }
+
+            var todayStr = new Date().toISOString().split('T')[0];
+            var expDate = window.currentTenant.expiryDate || '2099-12-31';
+            var watermarkMsg = window.currentTenant.watermarkText || 'Masa aktif Anda perlu diperpanjang';
+
+            var isExpired = window.currentTenant.isExpired || (todayStr > expDate);
+
+            if (displayText) {
+                displayText.innerText = watermarkMsg.toUpperCase();
+            }
+
+            if (overlay) {
+                if (isExpired) {
+                    overlay.classList.remove('hidden');
+                } else {
+                    overlay.classList.add('hidden');
+                }
+            }
+        };
+
+        window.showToast = function(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-dynamic-primary';
+            toast.className = `${bgClass} text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl transition-all duration-300 pointer-events-auto flex items-center space-x-2`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        };
+
+        window.setTheme = function(themeName) {
+            window.state.theme = themeName;
+            document.body.className = `theme-${themeName} bg-dynamic-body text-dynamic-main h-full flex flex-col font-sans transition-colors duration-300 select-none overflow-hidden relative`;
+        };
+
+        window.switchTab = function(tab) {
+            if (window.state.activeTab !== tab) {
+                window.state.previousTab = window.state.activeTab;
+            }
+            window.state.activeTab = tab;
+
+            ['kiosk', 'display', 'staff', 'supervisor'].forEach(t => {
+                const el = document.getElementById(`view-${t}`);
+                if (el) {
+                    if (t === tab) el.classList.remove('hidden');
+                    else el.classList.add('hidden');
+                }
+            });
+
+            ['kiosk', 'display', 'staff'].forEach(t => {
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (navBtn) {
+                    if (t === tab) {
+                        navBtn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 bg-white/20 text-white shadow";
+                    } else {
+                        navBtn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-2 hover:bg-white/10 text-white/80";
+                    }
+                }
+            });
+
+            const header = document.getElementById('mainHeader');
+            const footer = document.getElementById('mainFooter');
+            
+            if (tab === 'display') {
+                if (header) header.classList.add('hidden');
+                if (footer) footer.classList.add('hidden');
+            } else {
+                if (header) header.classList.remove('hidden');
+                if (footer) footer.classList.remove('hidden');
+            }
+
+            if (tab === 'staff' && window.state.authenticatedStaffRole && typeof window.updateStaffPanel === 'function') {
+                window.updateStaffPanel();
+            }
+        };
+
+        window.initCounters = function() {
+            window.state.counterStatus = {};
+            for (let i = 1; i <= window.state.counters.Teller; i++) {
+                window.state.counterStatus[`Teller ${i}`] = { category: 'Teller', number: i, activeQueue: null, photoUrl: null };
+            }
+            for (let i = 1; i <= window.state.counters.SA; i++) {
+                window.state.counterStatus[`SA ${i}`] = { category: 'SA', number: i, activeQueue: null, photoUrl: null };
+            }
+            if (typeof window.renderTVCountersGrid === 'function') window.renderTVCountersGrid();
+            if (typeof window.renderStaffCounterSelect === 'function') window.renderStaffCounterSelect();
+        };
+
+        window.applyTenantBranding = function() {
+            const bName = window.state.bankName || 'BANK JATIM';
+            const bDetail = window.state.branchDetail || 'CABANG BATAM';
+            const bAddr = window.state.branchAddress || 'Jl. Engku Putri No. 8, Batam Center';
+
+            if (window.currentTenant) {
+                window.currentTenant.bankName = bName;
+                window.currentTenant.branchDetail = bDetail;
+                window.currentTenant.branchAddress = bAddr;
+                window.currentTenant.address = bAddr;
+                window.currentTenant.alamat = bAddr;
+            }
+
+            const hTitle = document.getElementById('appHeaderTitle'); if (hTitle) hTitle.innerText = bName.toUpperCase();
+            const hSub = document.getElementById('appHeaderSubtitle'); if (hSub) hSub.innerText = bDetail;
+
+            const logoUrl = (window.currentTenant && window.currentTenant.logoUrl) ? window.currentTenant.logoUrl : (window.state.logoUrl || null);
+            if (logoUrl) {
+                const elLogo = document.getElementById('appHeaderLogo');
+                if (elLogo) { elLogo.src = logoUrl; elLogo.classList.remove('hidden'); }
+                const elFb = document.getElementById('appHeaderLogoFallback');
+                if (elFb) elFb.classList.add('hidden');
+            }
+
+            if (typeof window.renderKioskBranding === 'function') window.renderKioskBranding();
+            if (typeof window.applyDisplayBranding === 'function') window.applyDisplayBranding();
+            
+            // Panggil Cek Watermark & Footer Branding saat Branding Diaplikasikan
+            window.checkAccountExpiryStatus();
+            window.applyTenantFooterBranding();
+        };
+
+        window.startTenantPolling = function() {
+            window.initCounters();
+            if (typeof window.startMediaPlaylist === 'function') window.startMediaPlaylist();
+            window.fetchTenantRealtimeSync();
+
+            if (isPollingStarted) return;
+            isPollingStarted = true;
+            setInterval(window.fetchTenantRealtimeSync, 2500);
+        };
+
+        window.fetchTenantRealtimeSync = function() {
+            if (!window.currentTenant || !window.currentTenant.spreadsheetId || isSyncing) return;
+            isSyncing = true;
+
+            if (syncWatchdogTimer) clearTimeout(syncWatchdogTimer);
+            syncWatchdogTimer = setTimeout(() => { isSyncing = false; }, 3500);
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(res => {
+                        isSyncing = false;
+                        if (syncWatchdogTimer) clearTimeout(syncWatchdogTimer);
+                        window.onTenantSyncReceived(res);
+                    })
+                    .withFailureHandler(err => { isSyncing = false; })
+                    .getTenantRealtimeSync(window.currentTenant.spreadsheetId);
+            } else {
+                isSyncing = false;
+            }
+        };
+
+        // Penerima Sync Realtime dengan Safe JSON Parser & Automatic Watermark / Footer Update
+        window.onTenantSyncReceived = function(res) {
+            if (!res || !res.success) return;
+
+            // UPDATE SINKRONISASI MASA AKTIF & WATERMARK SECARA REALTIME
+            if (window.currentTenant) {
+                if (res.expiryDate) window.currentTenant.expiryDate = res.expiryDate;
+                if (res.watermarkText) window.currentTenant.watermarkText = res.watermarkText;
+                if (res.isExpired !== undefined) window.currentTenant.isExpired = res.isExpired;
+                window.checkAccountExpiryStatus();
+            }
+
+            // UPDATE SINKRONISASI FOOTER REALTIME
+            if (res.config) {
+                window.applyTenantFooterBranding({
+                    showCopyright: res.config.showCopyright || res.config.show_copyright,
+                    copyrightText: res.config.copyrightText || res.config.copyright_text,
+                    copyrightHideUntil: res.config.copyrightHideUntil || res.config.copyright_hide_until,
+                    showDeveloper: res.config.showDeveloper || res.config.show_developer,
+                    developerText: res.config.developerText || res.config.developer_text,
+                    developerHideUntil: res.config.developerHideUntil || res.config.developer_hide_until
+                });
+            }
+
+            if (res.printerMargin !== undefined && res.printerMargin !== null && typeof window.applyPrinterMargin === 'function') {
+                const sMargin = parseInt(res.printerMargin, 10) || 0;
+                window.applyPrinterMargin(sMargin);
+            }
+
+            if (res.lastSeqNumbers) {
+                window.state.lastQueueNumbers.Teller = res.lastSeqNumbers.Teller || 0;
+                window.state.lastQueueNumbers.SA = res.lastSeqNumbers.SA || 0;
+            }
+
+            if (res.lastIssuedCodes) {
+                window.state.lastIssuedCodes.Teller = (res.lastIssuedCodes.Teller && res.lastIssuedCodes.Teller !== "-") ? res.lastIssuedCodes.Teller : "-";
+                window.state.lastIssuedCodes.SA = (res.lastIssuedCodes.SA && res.lastIssuedCodes.SA !== "-") ? res.lastIssuedCodes.SA : "-";
+            }
+
+            // RESET SEMUA STATUS LOKET DULU SEBELUM MENGISI STATE TERBARU
+            if (window.state && window.state.counterStatus) {
+                Object.keys(window.state.counterStatus).forEach(cName => {
+                    window.state.counterStatus[cName].activeQueue = null;
+                    window.state.counterStatus[cName].photoUrl = null;
+                });
+            }
+
+            const activeCodes = new Set();
+            if (res.callState && res.callState.counters) {
+                Object.keys(res.callState.counters).forEach(counterName => {
+                    const cData = res.callState.counters[counterName];
+                    if (cData && cData.code && cData.code !== '-') activeCodes.add(cData.code.trim().toUpperCase());
+                    if (window.state.counterStatus[counterName]) {
+                        window.state.counterStatus[counterName].activeQueue = cData.code;
+                        window.state.counterStatus[counterName].photoUrl = cData.photoUrl || null;
+                    }
+                });
+            }
+
+            if (res.queues) {
+                ['Teller', 'SA'].forEach(cat => {
+                    const rawList = res.queues[cat] || [];
+                    window.state.queues[cat] = rawList.filter(q => {
+                        const qCode = (typeof q === 'object' ? q.code : q) || '';
+                        return qCode && !activeCodes.has(qCode.trim().toUpperCase());
+                    });
+                });
+            }
+
+            window.saveQueueStateToLocalStorage();
+
+            if (res.config) {
+                let needReinit = false;
+                if (res.config.tellers && res.config.tellers !== window.state.counters.Teller) { window.state.counters.Teller = res.config.tellers; needReinit = true; }
+                if (res.config.sa && res.config.sa !== window.state.counters.SA) { window.state.counters.SA = res.config.sa; needReinit = true; }
+                if (needReinit) window.initCounters();
+
+                if (res.config.bankName) window.state.bankName = res.config.bankName;
+                if (res.config.branchDetail) window.state.branchDetail = res.config.branchDetail;
+                if (res.config.branchAddress || res.config.address || res.config.alamat) {
+                    window.state.branchAddress = res.config.branchAddress || res.config.address || res.config.alamat;
+                }
+                if (res.config.depositoTitle) window.state.depositoTitle = res.config.depositoTitle;
+                if (res.config.giroTitle) window.state.giroTitle = res.config.giroTitle;
+                if (res.config.valasTitle) window.state.valasTitle = res.config.valasTitle;
+                if (res.config.theme) window.setTheme(res.config.theme);
+
+                if (res.config.depositoData) {
+                    try { window.state.depositoData = typeof res.config.depositoData === 'string' ? JSON.parse(res.config.depositoData) : res.config.depositoData; } catch(e){}
+                }
+                if (res.config.giroData) {
+                    try { window.state.giroData = typeof res.config.giroData === 'string' ? JSON.parse(res.config.giroData) : res.config.giroData; } catch(e){}
+                }
+                if (res.config.valasData) {
+                    try { window.state.valasData = typeof res.config.valasData === 'string' ? JSON.parse(res.config.valasData) : res.config.valasData; } catch(e){}
+                }
+
+                const rawPromo = res.config.promoSlots || res.config.media_promo_banner || res.config.promo_slots;
+                if (rawPromo) {
+                    try {
+                        const parsedPromo = typeof rawPromo === 'string' ? JSON.parse(rawPromo) : rawPromo;
+                        if (Array.isArray(parsedPromo) && parsedPromo.length > 0) {
+                            const isDifferent = JSON.stringify(window.state.promoSlots) !== JSON.stringify(parsedPromo);
+                            window.state.promoSlots = parsedPromo;
+                            if (isDifferent && typeof window.startMediaPlaylist === 'function') {
+                                window.startMediaPlaylist();
+                            }
+                        }
+                    } catch(e){}
+                }
+
+                if (res.config.valasUpdateText) window.state.valasUpdateText = res.config.valasUpdateText;
+                if (res.config.pinTeller) window.state.staffPins.Teller = res.config.pinTeller;
+                if (res.config.pinSA) window.state.staffPins.SA = res.config.pinSA;
+                if (res.config.runningText) window.state.runningText = res.config.runningText;
+
+                window.applyTenantBranding();
+                window.saveSupervisorConfigToLocalStorage(res.config);
+            }
+
+            if (typeof window.updateDisplayFromSync === 'function') {
+                window.updateDisplayFromSync(res);
+            }
+            if (typeof window.updateWaitingCounts === 'function') {
+                window.updateWaitingCounts();
+            }
+            if (window.state.authenticatedStaffRole && typeof window.updateStaffPanel === 'function') {
+                window.updateStaffPanel();
+            }
+        };
+
+        window.saveQueueStateToLocalStorage = function() {
+            if (!window.currentTenant || !window.currentTenant.spreadsheetId) return;
+            const today = new Date().toISOString().split('T')[0];
+            const backupObj = {
+                date: today,
+                lastQueueNumbers: window.state.lastQueueNumbers,
+                lastIssuedCodes: window.state.lastIssuedCodes,
+                queues: window.state.queues,
+                ticketHistory: window.state.ticketHistory
+            };
+            localStorage.setItem('naka_queue_state_' + window.currentTenant.spreadsheetId, JSON.stringify(backupObj));
+        };
+
+        window.restoreQueueStateFromLocalStorage = function() {
+            if (!window.currentTenant || !window.currentTenant.spreadsheetId) return;
+            try {
+                const saved = localStorage.getItem('naka_queue_state_' + window.currentTenant.spreadsheetId);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const today = new Date().toISOString().split('T')[0];
+
+                    if (parsed.date !== today) {
+                        localStorage.removeItem('naka_queue_state_' + window.currentTenant.spreadsheetId);
+                        window.state.lastQueueNumbers = { Teller: 0, SA: 0 };
+                        window.state.lastIssuedCodes = { Teller: '-', SA: '-' };
+                        window.state.queues = { Teller: [], SA: [] };
+                        window.state.ticketHistory = [];
+                    } else {
+                        if (parsed.lastQueueNumbers) window.state.lastQueueNumbers = parsed.lastQueueNumbers;
+                        if (parsed.lastIssuedCodes) window.state.lastIssuedCodes = parsed.lastIssuedCodes;
+                        if (parsed.queues) window.state.queues = parsed.queues;
+                        if (parsed.ticketHistory) window.state.ticketHistory = parsed.ticketHistory;
+                    }
+                    if (typeof window.updateWaitingCounts === 'function') window.updateWaitingCounts();
+                }
+
+                const savedMargin = localStorage.getItem('naka_printer_margin_' + window.currentTenant.spreadsheetId);
+                if (savedMargin !== null && typeof window.applyPrinterMargin === 'function') {
+                    window.applyPrinterMargin(parseInt(savedMargin, 10));
+                }
+            } catch (e) {}
+        };
+
+        window.saveSupervisorConfigToLocalStorage = function(config) {
+            if (!window.currentTenant || !window.currentTenant.spreadsheetId) return;
+            try {
+                localStorage.setItem('naka_config_' + window.currentTenant.spreadsheetId, JSON.stringify(config));
+            } catch(e){}
+        };
+
+        window.restoreConfigFromLocalStorage = function() {
+            if (!window.currentTenant || !window.currentTenant.spreadsheetId) return;
+            try {
+                const saved = localStorage.getItem('naka_config_' + window.currentTenant.spreadsheetId);
+                if (saved) {
+                    const cfg = JSON.parse(saved);
+                    if (cfg) {
+                        if (cfg.bankName) window.state.bankName = cfg.bankName;
+                        if (cfg.branchDetail) window.state.branchDetail = cfg.branchDetail;
+                        if (cfg.branchAddress || cfg.address || cfg.alamat) {
+                            window.state.branchAddress = cfg.branchAddress || cfg.address || cfg.alamat;
+                        }
+                        if (cfg.depositoTitle) window.state.depositoTitle = cfg.depositoTitle;
+                        if (cfg.giroTitle) window.state.giroTitle = cfg.giroTitle;
+                        if (cfg.valasTitle) window.state.valasTitle = cfg.valasTitle;
+                        if (cfg.theme) window.setTheme(cfg.theme);
+                        if (cfg.depositoData) window.state.depositoData = typeof cfg.depositoData === 'string' ? JSON.parse(cfg.depositoData) : cfg.depositoData;
+                        if (cfg.giroData) window.state.giroData = typeof cfg.giroData === 'string' ? JSON.parse(cfg.giroData) : cfg.giroData;
+                        if (cfg.valasData) window.state.valasData = typeof cfg.valasData === 'string' ? JSON.parse(cfg.valasData) : cfg.valasData;
+                        if (cfg.bannerInterval) window.state.bannerInterval = cfg.bannerInterval;
+                        if (cfg.runningText) window.state.runningText = cfg.runningText;
+
+                        const rawPromo = cfg.promoSlots || cfg.media_promo_banner || cfg.promo_slots;
+                        if (rawPromo) {
+                            const parsedPromo = typeof rawPromo === 'string' ? JSON.parse(rawPromo) : rawPromo;
+                            if (Array.isArray(parsedPromo) && parsedPromo.length > 0) {
+                                window.state.promoSlots = parsedPromo;
+                            }
+                        }
+
+                        window.applyTenantFooterBranding(cfg);
+                        window.applyTenantBranding();
+                        if (typeof window.startMediaPlaylist === 'function') window.startMediaPlaylist();
+                    }
+                }
+            } catch(e){}
+        };
+
+        window.restoreTenantSession = function() {
+            try {
+                const savedSession = localStorage.getItem('naka_tenant_session');
+                if (savedSession) {
+                    const tenant = JSON.parse(savedSession);
+                    if (tenant && tenant.spreadsheetId) {
+                        window.currentTenant = tenant;
+                        const authOverlay = document.getElementById('authOverlay');
+                        if (authOverlay) authOverlay.classList.add('hidden');
+                        
+                        window.applyTenantBranding();
+                        window.restoreQueueStateFromLocalStorage();
+                        window.restoreConfigFromLocalStorage();
+                        window.startTenantPolling();
+                        window.checkAccountExpiryStatus();
+                        window.showToast(`Sesi dipulihkan. Selamat datang kembali ${tenant.bankName}!`, 'info');
+                    }
+                }
+            } catch (e) { localStorage.removeItem('naka_tenant_session'); }
+        };
+
+        window.logoutToAuthOverlay = function() {
+            window.currentTenant = null;
+            localStorage.removeItem('naka_tenant_session');
+            document.getElementById('authOverlay').classList.remove('hidden');
+            window.checkAccountExpiryStatus();
+            window.showToast('Anda telah keluar. Silakan masuk kembali.', 'info');
+        };
+
+        // EVENT INIT ON LOAD
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof window.hideSplashScreen === 'function') {
+                setTimeout(window.hideSplashScreen, 2000);
+            }
+            setInterval(() => {
+                const now = new Date();
+                const clockEl = document.getElementById('tvClock');
+                const dateEl = document.getElementById('tvDate');
+                if (clockEl) clockEl.innerText = now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+                if (dateEl) dateEl.innerText = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            }, 1000);
+
+            window.restoreTenantSession();
+        });
+    </script>
+</body>
+</html>

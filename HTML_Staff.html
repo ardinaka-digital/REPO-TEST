@@ -1,0 +1,247 @@
+<!--
+============================================================================
+FILE: HTML_Staff.html
+DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
+============================================================================
+-->
+<section id="view-staff" class="hidden space-y-6 my-auto">
+    <!-- Auth PIN Petugas -->
+    <div id="staffAuthCard" class="max-w-md mx-auto bg-dynamic-card rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-dynamic-primary/10 text-dynamic-primary mx-auto flex items-center justify-center text-2xl font-bold">
+            <i class="fa-solid fa-lock"></i>
+        </div>
+        <div>
+            <h2 class="text-2xl font-extrabold tracking-tight">Login Panel Loket Staff</h2>
+            <p class="text-xs text-slate-500 mt-1">Masukkan PIN Petugas Loket Anda</p>
+        </div>
+
+        <form onsubmit="window.handleStaffAuth(event)" class="space-y-4 text-left">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kategori Loket</label>
+                <select id="staffCategoryAuthSelect" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-dynamic-body font-bold text-sm outline-none">
+                    <option value="Teller">Teller (PIN Default: 1)</option>
+                    <option value="SA">Service Assistant (PIN Default: 2)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">PIN Petugas</label>
+                <input type="password" id="staffPinInput" required placeholder="Masukkan PIN" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-dynamic-body font-bold text-sm outline-none">
+            </div>
+            <div id="staffAuthErr" class="text-xs text-red-500 font-bold hidden text-center">PIN Petugas Salah!</div>
+            <button type="submit" class="w-full py-3 bg-dynamic-primary hover:bg-dynamic-primary-hover text-white font-bold rounded-xl shadow">
+                Masuk Panel
+            </button>
+        </form>
+    </div>
+
+    <!-- Dashboard Operator Staff -->
+    <div id="staffDashboard" class="hidden space-y-6">
+        <div class="bg-dynamic-card rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center space-x-2">
+                    <span id="staffRoleBadge" class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full uppercase">TELLER</span>
+                    <h2 class="text-2xl font-extrabold tracking-tight">Panel Operator Staff</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola dan panggil antrian nasabah secara realtime.</p>
+            </div>
+
+            <div class="flex items-center space-x-3 w-full md:w-auto">
+                <label class="text-xs font-bold text-slate-500 uppercase shrink-0">Loket Aktif:</label>
+                <select id="staffCounterSelect" onchange="window.updateStaffPanel()" class="w-full md:w-56 p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-dynamic-body font-bold text-sm outline-none">
+                </select>
+                <button onclick="window.logoutStaff()" class="p-3 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500 rounded-xl" title="Keluar Staff">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Panggilan Antrian -->
+            <div class="lg:col-span-7 bg-dynamic-card rounded-3xl p-8 shadow-xl border border-slate-200 dark:border-slate-800 space-y-6">
+                <div class="text-center space-y-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Sedang Dilayani</span>
+                    <div id="staffActiveQueueNumber" class="text-6xl font-black font-mono text-dynamic-primary">---</div>
+                    <div id="staffActiveQueueCategory" class="text-sm font-semibold text-slate-500">Tidak ada antrian dipanggil</div>
+                </div>
+
+                <div id="staffCustomerPhotoContainer" class="max-w-[200px] mx-auto hidden">
+                    <img id="staffCustomerPhotoImg" src="" class="w-full aspect-video object-cover rounded-2xl border-2 border-dynamic-primary shadow-md" alt="Foto Nasabah">
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+                    <button onclick="window.staffCallNext()" class="col-span-2 py-4 px-6 bg-dynamic-primary hover:bg-dynamic-primary-hover text-white font-extrabold rounded-2xl shadow-lg transition-all flex items-center justify-center space-x-2 text-base active:scale-95">
+                        <i class="fa-solid fa-bullhorn"></i><span>Panggil Selanjutnya</span>
+                    </button>
+                    <button onclick="window.staffRecall()" class="py-4 px-4 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-2xl shadow transition-all flex items-center justify-center space-x-1 text-sm active:scale-95">
+                        <i class="fa-solid fa-rotate-right"></i><span>Ulang Call</span>
+                    </button>
+                    <button onclick="window.staffFinish()" class="py-4 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow transition-all flex items-center justify-center space-x-1 text-sm active:scale-95">
+                        <i class="fa-solid fa-check"></i><span>Selesai</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- List Menunggu -->
+            <div class="lg:col-span-5 bg-dynamic-card rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex items-center justify-between border-b pb-3">
+                    <h3 class="font-bold text-sm flex items-center space-x-2">
+                        <i class="fa-solid fa-users text-dynamic-primary"></i>
+                        <span>Daftar Menunggu (<span id="staffCategoryTitle">Teller</span>)</span>
+                    </h3>
+                    <span id="staffWaitingBadge" class="px-2.5 py-1 bg-dynamic-primary/10 text-dynamic-primary font-bold text-xs rounded-full">0 Antrian</span>
+                </div>
+                <div id="staffQueueList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    window.handleStaffAuth = function(e) {
+        e.preventDefault();
+        const selectedRole = document.getElementById('staffCategoryAuthSelect').value;
+        const inputPin = document.getElementById('staffPinInput').value.trim();
+
+        if (inputPin === window.state.staffPins[selectedRole]) {
+            window.state.authenticatedStaffRole = selectedRole;
+            document.getElementById('staffAuthErr').classList.add('hidden');
+            document.getElementById('staffAuthCard').classList.add('hidden');
+            document.getElementById('staffDashboard').classList.remove('hidden');
+            window.renderStaffCounterSelect();
+            window.updateStaffPanel();
+        } else {
+            document.getElementById('staffAuthErr').classList.remove('hidden');
+        }
+    };
+
+    window.logoutStaff = function() {
+        window.state.authenticatedStaffRole = null;
+        document.getElementById('staffDashboard').classList.add('hidden');
+        document.getElementById('staffAuthCard').classList.remove('hidden');
+    };
+
+    window.renderStaffCounterSelect = function() {
+        const select = document.getElementById('staffCounterSelect');
+        if (!select || !window.state.authenticatedStaffRole) return;
+        select.innerHTML = '';
+        Object.keys(window.state.counterStatus).forEach(counterName => {
+            const info = window.state.counterStatus[counterName];
+            if (info.category === window.state.authenticatedStaffRole) {
+                const opt = document.createElement('option');
+                opt.value = counterName; opt.innerText = counterName;
+                select.appendChild(opt);
+            }
+        });
+    };
+
+    window.updateStaffPanel = function() {
+        const selectEl = document.getElementById('staffCounterSelect');
+        if (!selectEl) return;
+        const selectedCounter = selectEl.value;
+        if (!selectedCounter || !window.state.counterStatus[selectedCounter]) return;
+
+        const info = window.state.counterStatus[selectedCounter];
+        const roleBadge = document.getElementById('staffRoleBadge'); if (roleBadge) roleBadge.innerText = window.state.authenticatedStaffRole;
+        const catTitle = document.getElementById('staffCategoryTitle'); if (catTitle) catTitle.innerText = window.state.authenticatedStaffRole === 'Teller' ? 'Teller' : 'Service Assistant';
+
+        document.getElementById('staffActiveQueueNumber').innerText = info.activeQueue || '---';
+        document.getElementById('staffActiveQueueCategory').innerText = info.activeQueue ? `Layanan ${info.category}` : 'Tidak ada antrian dipanggil';
+
+        const photoContainer = document.getElementById('staffCustomerPhotoContainer');
+        const photoImg = document.getElementById('staffCustomerPhotoImg');
+        if (info.photoUrl && info.photoUrl !== '-' && info.photoUrl.startsWith('http')) {
+            photoImg.src = info.photoUrl; photoContainer.classList.remove('hidden');
+        } else {
+            photoContainer.classList.add('hidden');
+        }
+
+        const queueListEl = document.getElementById('staffQueueList'); queueListEl.innerHTML = '';
+        const pendingQueues = window.state.queues[info.category] || [];
+        const waitingBadge = document.getElementById('staffWaitingBadge'); if (waitingBadge) waitingBadge.innerText = `${pendingQueues.length} Antrian`;
+
+        if (pendingQueues.length === 0) {
+            queueListEl.innerHTML = '<div class="text-xs text-slate-400 italic py-4 text-center">Tidak ada antrian menunggu</div>';
+        } else {
+            pendingQueues.forEach((q, idx) => {
+                const codeText = q.code || q;
+                const custName = q.customerName ? ` (${q.customerName})` : '';
+                const item = document.createElement('div');
+                item.className = 'p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border flex items-center justify-between text-xs font-bold font-mono';
+                item.innerHTML = `<span>${idx + 1}. ${codeText}${custName}</span><span class="text-[10px] text-slate-400 font-sans">Menunggu</span>`;
+                queueListEl.appendChild(item);
+            });
+        }
+    };
+
+    window.staffCallNext = function() {
+        const selectEl = document.getElementById('staffCounterSelect');
+        if (!selectEl) return;
+        const selectedCounter = selectEl.value;
+        if (!selectedCounter) return;
+        const category = window.state.counterStatus[selectedCounter] ? window.state.counterStatus[selectedCounter].category : window.state.authenticatedStaffRole;
+
+        window.showToast(`Memproses panggilan ${selectedCounter}...`, 'info');
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (res && res.success) {
+                    window.showToast(`Memanggil ${res.call.code} ke ${selectedCounter}`, 'success');
+                    const calledCode = res.call.code.trim().toUpperCase();
+
+                    if (window.state.counterStatus[selectedCounter]) {
+                        window.state.counterStatus[selectedCounter].activeQueue = res.call.code;
+                        window.state.counterStatus[selectedCounter].photoUrl = res.call.photoUrl || null;
+                    }
+                    if (window.state.queues[category]) {
+                        window.state.queues[category] = window.state.queues[category].filter(q => ((typeof q === 'object' ? q.code : q) || '').trim().toUpperCase() !== calledCode);
+                    }
+
+                    window.saveQueueStateToLocalStorage();
+                    window.updateWaitingCounts();
+                    window.updateStaffPanel();
+                    if (typeof window.renderTVCountersGrid === 'function') window.renderTVCountersGrid();
+                    if (typeof window.announceQueueAudio === 'function') window.announceQueueAudio(res.call.code, selectedCounter);
+
+                    setTimeout(window.fetchTenantRealtimeSync, 300);
+                } else {
+                    window.showToast(res.message || 'Tidak ada antrian menunggu.', 'info');
+                }
+            })
+            .callNextTenantQueue(window.currentTenant ? window.currentTenant.spreadsheetId : '', selectedCounter, category);
+    };
+
+    window.staffRecall = function() {
+        const selectEl = document.getElementById('staffCounterSelect'); if (!selectEl) return;
+        const selectedCounter = selectEl.value; if (!selectedCounter) return;
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (res && res.success) {
+                    window.showToast(`Panggil ulang ${res.call.code}`, 'info');
+                    if (typeof window.announceQueueAudio === 'function') window.announceQueueAudio(res.call.code, selectedCounter);
+                }
+            })
+            .recallTenantQueue(window.currentTenant ? window.currentTenant.spreadsheetId : '', selectedCounter);
+    };
+
+    window.staffFinish = function() {
+        const selectEl = document.getElementById('staffCounterSelect'); if (!selectEl) return;
+        const selectedCounter = selectEl.value; if (!selectedCounter) return;
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                if (res && res.success) {
+                    window.showToast(`Antrian di ${selectedCounter} Selesai`, 'success');
+                    if (window.state.counterStatus[selectedCounter]) {
+                        window.state.counterStatus[selectedCounter].activeQueue = null;
+                        window.state.counterStatus[selectedCounter].photoUrl = null;
+                    }
+                    window.saveQueueStateToLocalStorage();
+                    window.updateStaffPanel();
+                    if (typeof window.renderTVCountersGrid === 'function') window.renderTVCountersGrid();
+                    setTimeout(window.fetchTenantRealtimeSync, 300);
+                }
+            })
+            .finishTenantQueue(window.currentTenant ? window.currentTenant.spreadsheetId : '', selectedCounter);
+    };
+</script>

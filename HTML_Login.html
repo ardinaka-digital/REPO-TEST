@@ -1,0 +1,241 @@
+<!--
+============================================================================
+FILE: HTML_Login.html
+DESKRIPSI: Antarmuka Otentikasi Login & Registrasi Multi-Tenant (Futuristic NAKA-Pass Theme)
+============================================================================
+-->
+<style>
+    @keyframes loginShimmer {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .bg-gradient-login-btn {
+        background: linear-gradient(90deg, #dc2626 0%, #d97706 50%, #b45309 100%);
+        background-size: 200% 200%;
+        animation: loginShimmer 3s ease infinite;
+    }
+
+    .bg-gradient-register-btn {
+        background: linear-gradient(90deg, #059669 0%, #0d9488 50%, #047857 100%);
+        background-size: 200% 200%;
+        animation: loginShimmer 3s ease infinite;
+    }
+</style>
+
+<div id="authOverlay" class="fixed inset-0 bg-slate-950 text-white z-40 flex items-center justify-center p-4 select-none overflow-y-auto">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.18)_0%,transparent_70%)] pointer-events-none"></div>
+    <div class="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:3rem_3rem] pointer-events-none"></div>
+
+    <div class="bg-slate-900/90 text-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-[0_0_50px_rgba(220,38,38,0.25)] border border-amber-500/30 backdrop-blur-xl relative z-10 overflow-hidden my-auto">
+        
+        <div class="relative flex flex-col items-center justify-center mb-6 text-center">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-red-600 via-amber-500 to-amber-300 blur-xl opacity-60 absolute"></div>
+            
+            <div class="w-16 h-16 bg-slate-950/90 border-2 border-amber-400/90 rounded-2xl flex flex-col items-center justify-center shadow-[0_0_25px_rgba(245,158,11,0.35)] relative z-10 backdrop-blur-md mb-3">
+                <span class="font-black text-2xl tracking-tighter bg-clip-text text-transparent bg-gradient-to-br from-red-500 via-amber-300 to-amber-500">
+                    NK
+                </span>
+                <span class="text-[7px] font-mono tracking-widest text-amber-300 uppercase font-bold">
+                    NAKA-PASS
+                </span>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-black tracking-wide uppercase bg-clip-text text-transparent bg-gradient-to-r from-red-500 via-amber-300 to-amber-500 drop-shadow-[0_2px_10px_rgba(220,38,38,0.3)]">
+                NAKA<span class="text-white font-light">-</span>PASS
+            </h2>
+            <p class="text-[10px] font-mono tracking-widest text-amber-300/90 uppercase font-bold mt-1">
+                Sistem Antrian Multi-Tenant
+            </p>
+        </div>
+
+        <div class="flex bg-slate-950/80 p-1.5 rounded-2xl mb-6 text-xs font-bold border border-slate-800/80 backdrop-blur-sm">
+            <button id="authTabLoginBtn" type="button" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-amber-600 to-red-600 text-white shadow-lg font-black transition-all duration-300 flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-right-to-bracket text-xs"></i>
+                <span>Masuk Akun</span>
+            </button>
+            <button id="authTabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="flex-1 py-2.5 rounded-xl text-slate-400 hover:text-white font-bold transition-all duration-300 flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-user-plus text-xs"></i>
+                <span>Daftar Baru</span>
+            </button>
+        </div>
+
+        <!-- FORM LOGIN -->
+        <form id="loginForm" onsubmit="executeLogin(event)" class="space-y-4">
+            <div>
+                <label class="block text-[11px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Username</label>
+                <div class="relative">
+                    <input type="text" id="loginUser" required placeholder="Username Instansi / Developer" class="w-full p-3 pl-10 rounded-xl border border-slate-800 bg-slate-950/90 font-bold text-xs text-white outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-all placeholder:text-slate-600">
+                    <i class="fa-solid fa-user absolute left-3.5 top-3.5 text-slate-500 text-xs"></i>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Password</label>
+                <div class="relative">
+                    <input type="password" id="loginPass" required placeholder="Masukkan Password" class="w-full p-3 pl-10 rounded-xl border border-slate-800 bg-slate-950/90 font-bold text-xs text-white outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-all placeholder:text-slate-600">
+                    <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-slate-500 text-xs"></i>
+                </div>
+            </div>
+
+            <div id="loginErrMsg" class="text-xs text-red-400 font-bold hidden text-center bg-red-950/60 p-2.5 rounded-xl border border-red-800/80 shadow-inner"></div>
+
+            <button type="submit" id="btnLoginSubmit" class="w-full py-3.5 bg-gradient-login-btn hover:opacity-95 text-white font-black rounded-xl shadow-[0_0_20px_rgba(220,38,38,0.4)] text-xs uppercase tracking-wider flex items-center justify-center space-x-2 active:scale-95 transition-all">
+                <span>Masuk Aplikasi</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <!-- FORM REGISTRASI -->
+        <form id="registerForm" onsubmit="executeRegister(event)" class="space-y-3 hidden">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[10px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Username *</label>
+                    <input type="text" id="regUser" required placeholder="username" class="w-full p-2.5 rounded-xl border border-slate-800 text-xs font-bold bg-slate-950/90 text-white outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition-all placeholder:text-slate-600">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Password *</label>
+                    <input type="password" id="regPass" required placeholder="••••••••" class="w-full p-2.5 rounded-xl border border-slate-800 text-xs font-bold bg-slate-950/90 text-white outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition-all placeholder:text-slate-600">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Nama Instansi / Bank *</label>
+                <input type="text" id="regBankName" required placeholder="Contoh: Bank Jatim Cabang Batam" class="w-full p-2.5 rounded-xl border border-slate-800 text-xs font-bold bg-slate-950/90 text-white outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition-all placeholder:text-slate-600">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[10px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Email *</label>
+                    <input type="email" id="regEmail" required placeholder="admin@instansi.com" class="w-full p-2.5 rounded-xl border border-slate-800 text-xs font-bold bg-slate-950/90 text-white outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition-all placeholder:text-slate-600">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Logo Instansi</label>
+                    <input type="file" id="regLogoInput" accept="image/*" class="w-full text-[10px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-slate-800 file:text-amber-300 hover:file:bg-slate-700 cursor-pointer">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-mono font-bold uppercase text-amber-300/80 mb-1 tracking-wider">Alamat Lengkap *</label>
+                <textarea id="regAlamat" required rows="2" placeholder="Jl. Engku Putri No. 8, Batam Center" class="w-full p-2.5 rounded-xl border border-slate-800 text-xs font-bold bg-slate-950/90 text-white outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 transition-all placeholder:text-slate-600"></textarea>
+            </div>
+
+            <button type="submit" id="btnRegSubmit" class="w-full py-3.5 bg-gradient-register-btn hover:opacity-95 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center justify-center space-x-2 active:scale-95 transition-all">
+                <i class="fa-solid fa-database"></i>
+                <span>Daftar & Buat Database Instansi</span>
+            </button>
+        </form>
+
+        <div class="mt-6 pt-4 border-t border-slate-800/80 text-center text-[10px] font-mono font-bold tracking-widest text-slate-500 uppercase">
+            DEVELOPED BY <span class="text-red-500 font-extrabold">ARDINAKA DIGITAL</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchAuthTab(tab) {
+        const loginForm = document.getElementById('loginForm');
+        const regForm = document.getElementById('registerForm');
+        const lBtn = document.getElementById('authTabLoginBtn');
+        const rBtn = document.getElementById('authTabRegisterBtn');
+
+        if (tab === 'login') {
+            loginForm.classList.remove('hidden');
+            regForm.classList.add('hidden');
+            lBtn.className = 'flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-amber-600 to-red-600 text-white shadow-lg font-black transition-all duration-300 flex items-center justify-center space-x-1.5';
+            rBtn.className = 'flex-1 py-2.5 rounded-xl text-slate-400 hover:text-white font-bold transition-all duration-300 flex items-center justify-center space-x-1.5';
+        } else {
+            loginForm.classList.add('hidden');
+            regForm.classList.remove('hidden');
+            rBtn.className = 'flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg font-black transition-all duration-300 flex items-center justify-center space-x-1.5';
+            lBtn.className = 'flex-1 py-2.5 rounded-xl text-slate-400 hover:text-white font-bold transition-all duration-300 flex items-center justify-center space-x-1.5';
+        }
+    }
+
+    function executeLogin(e) {
+        e.preventDefault();
+        const u = document.getElementById('loginUser').value.trim();
+        const p = document.getElementById('loginPass').value.trim();
+        const btn = document.getElementById('btnLoginSubmit');
+        
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i><span>Memverifikasi...</span>`;
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Masuk Aplikasi</span><i class="fa-solid fa-arrow-right ml-1.5"></i>`;
+                if (res.success) {
+                    if (res.isDev) {
+                        document.getElementById('authOverlay').classList.add('hidden');
+                        if (typeof openDeveloperDashboard === 'function') openDeveloperDashboard();
+                    } else {
+                        window.currentTenant = res.tenant;
+                        
+                        try {
+                            localStorage.setItem('naka_tenant_session', JSON.stringify(res.tenant));
+                        } catch(err) {
+                            console.error('Gagal menyimpan sesi ke localStorage:', err);
+                        }
+
+                        document.getElementById('authOverlay').classList.add('hidden');
+                        if (typeof applyTenantBranding === 'function') applyTenantBranding();
+                        if (typeof startTenantPolling === 'function') startTenantPolling();
+                        if (typeof checkAccountExpiryStatus === 'function') checkAccountExpiryStatus();
+                        if (typeof showToast === 'function') showToast(`Selamat datang, ${res.tenant.bankName}!`, 'success');
+                    }
+                } else {
+                    const err = document.getElementById('loginErrMsg');
+                    err.innerText = res.message;
+                    err.classList.remove('hidden');
+                }
+            })
+            .authenticateTenant(u, p);
+    }
+
+    function executeRegister(e) {
+        e.preventDefault();
+        const logoFile = document.getElementById('regLogoInput').files[0];
+        const btn = document.getElementById('btnRegSubmit');
+        
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i><span>Proses Mendaftarkan...</span>`;
+
+        const data = {
+            username: document.getElementById('regUser').value.trim(),
+            password: document.getElementById('regPass').value.trim(),
+            bankName: document.getElementById('regBankName').value.trim(),
+            email: document.getElementById('regEmail').value.trim(),
+            alamat: document.getElementById('regAlamat').value.trim(),
+            logoBase64: null
+        };
+
+        if (logoFile) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                data.logoBase64 = evt.target.result;
+                sendRegisterData(data);
+            };
+            reader.readAsDataURL(logoFile);
+        } else {
+            sendRegisterData(data);
+        }
+    }
+
+    function sendRegisterData(data) {
+        if (typeof showToast === 'function') showToast('Membuat Database & Folder Drive...', 'info');
+        google.script.run
+            .withSuccessHandler(function(res) {
+                const btn = document.getElementById('btnRegSubmit');
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-database mr-1.5"></i><span>Daftar & Buat Database Instansi</span>`;
+                if (res.success) {
+                    if (typeof showToast === 'function') showToast(res.message, 'success');
+                    switchAuthTab('login');
+                } else {
+                    if (typeof showToast === 'function') showToast(res.message || res.error, 'error');
+                }
+            })
+            .registerTenantAccount(data);
+    }
+</script>

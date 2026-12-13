@@ -1,0 +1,801 @@
+<!--
+============================================================================
+FILE: HTML_Display.html
+DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font Sizes Sisi 1 & 3)
+============================================================================
+-->
+<style>
+    /* TYPOGRAPHY DENGAN SKALA LEBIH TEGAS UNTUK LAYAR TV DISPLAY */
+    .text-fluid-2xs { font-size: clamp(0.65rem, 0.85vw, 0.85rem); }
+    .text-fluid-xs  { font-size: clamp(0.75rem, 1vw, 0.95rem); }
+    .text-fluid-sm  { font-size: clamp(0.85rem, 1.15vw, 1.1rem); }
+    .text-fluid-base{ font-size: clamp(0.95rem, 1.35vw, 1.25rem); }
+    .text-fluid-lg  { font-size: clamp(1.1rem, 1.65vw, 1.5rem); }
+    .text-fluid-xl  { font-size: clamp(1.3rem, 2.1vw, 1.9rem); }
+    .text-fluid-2xl { font-size: clamp(1.6rem, 2.9vw, 2.7rem); }
+    .text-fluid-3xl { font-size: clamp(2.3rem, 4.3vw, 3.9rem); }
+    .text-fluid-hero{ font-size: clamp(2.9rem, 5.6vw, 5.3rem); }
+
+    @keyframes softGlowBlink {
+        0%, 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 12px var(--accent-glow)); }
+        50% { opacity: 0.5; transform: scale(1.02); filter: drop-shadow(0 0 28px var(--accent-glow)); }
+    }
+    .animate-slow-blink { animation: softGlowBlink 2.2s infinite ease-in-out; }
+
+    @keyframes scrollUpContinuous {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(-50%); }
+    }
+    
+    .scroll-up-animation {
+        animation: scrollUpContinuous 14s linear infinite;
+        will-change: transform;
+    }
+
+    .scroll-up-animation:hover {
+        animation-play-state: paused;
+    }
+
+    .marquee-container {
+        overflow: hidden;
+        white-space: nowrap;
+        position: relative;
+        width: 100%;
+    }
+
+    .marquee-content {
+        display: inline-block;
+        padding-left: 100%;
+        animation: marqueeScroll 25s linear infinite;
+        will-change: transform;
+    }
+
+    .marquee-container:hover .marquee-content {
+        animation-play-state: paused;
+    }
+
+    @keyframes marqueeScroll {
+        0% { transform: translateX(0%); }
+        100% { transform: translateX(-100%); }
+    }
+
+    /* CUSTOM STYLING AUTO-FIT MEDIA PLAYER SISI 2 */
+    .media-fit-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #000000;
+    }
+
+    #tvPromoImage {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        object-position: center !important;
+    }
+
+    #tvPromoYoutubeWrapper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+        overflow: hidden;
+    }
+
+    #tvPromoYoutubeWrapper iframe, 
+    #tvPromoYoutubePlayer {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100% !important;
+        height: 100% !important;
+        transform: translate(-50%, -50%);
+        object-fit: cover !important;
+        border: none !important;
+        pointer-events: none;
+    }
+</style>
+
+<section id="view-display" class="hidden w-full h-full max-w-[1920px] aspect-[16/9] mx-auto my-auto bg-dynamic-body text-dynamic-main p-2 sm:p-3 rounded-2xl select-none transition-colors duration-300 flex flex-col justify-between overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 relative">
+    
+    <!-- GRID UTAMA 4 SISI -->
+    <div class="grid grid-cols-2 grid-rows-2 gap-2 sm:gap-3 flex-1 items-stretch min-h-0 mb-1.5 overflow-hidden">
+
+        <!-- SISI 1: DEPOSITO & GIRO (KIRI ATAS) -->
+        <div class="bg-dynamic-card rounded-2xl p-2 sm:p-2.5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-lg space-y-1.5 min-h-0 overflow-hidden">
+            <div class="bg-dynamic-body p-1.5 sm:p-2 rounded-xl flex items-center justify-between shadow-sm border border-slate-200 dark:border-slate-800 shrink-0">
+                <div class="flex items-center space-x-2">
+                    <img id="tvHeaderLogo" src="" class="h-6 sm:h-7 object-contain hidden" alt="Logo">
+                    <div id="tvHeaderLogoFallback" class="w-6 h-6 sm:w-7 sm:h-7 bg-dynamic-primary text-white font-black text-fluid-xs rounded-lg flex items-center justify-center border-2 border-amber-400 shrink-0">NK</div>
+                    <div>
+                        <div class="text-fluid-sm font-black tracking-tight leading-none uppercase flex items-center">
+                            <span class="text-dynamic-primary">NAKA</span>
+                            <span class="text-slate-900 dark:text-white font-black">-PASS</span>
+                        </div>
+                        <div class="text-fluid-2xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-0.5">
+                            Sistem Antrian Digital
+                        </div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="tvClock" class="text-fluid-sm font-black font-mono text-dynamic-main tracking-wider">00:00:00 WIB</div>
+                    <div id="tvDate" class="text-fluid-2xs font-bold text-slate-500 dark:text-slate-400">Minggu, 27 Sep 2026</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 flex-1 min-h-0 overflow-hidden">
+                <div class="flex flex-col min-h-0 overflow-hidden relative border-r border-slate-200 dark:border-slate-800 pr-1">
+                    <div class="bg-dynamic-header text-white px-2 py-1 rounded-t-lg font-black text-fluid-xs uppercase tracking-wider flex justify-between shadow shrink-0 z-10">
+                        <span id="tvDepositoHeaderTitle">Deposito</span><span class="text-amber-300">Rate %</span>
+                    </div>
+                    <div class="overflow-hidden flex-1 relative min-h-0 border-b border-slate-100 dark:border-slate-800">
+                        <div class="scroll-up-animation w-full">
+                            <table class="w-full border-collapse">
+                                <tbody id="tvDepositoTbody" class="divide-y divide-slate-200 dark:divide-slate-800 font-bold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col min-h-0 overflow-hidden relative pl-1">
+                    <div class="bg-dynamic-header text-white px-2 py-1 rounded-t-lg font-black text-fluid-xs uppercase tracking-wider flex justify-between shadow shrink-0 z-10">
+                        <span id="tvGiroHeaderTitle">Giro Saldo</span><span class="text-amber-300">Rate %</span>
+                    </div>
+                    <div class="overflow-hidden flex-1 relative min-h-0">
+                        <div class="scroll-up-animation w-full">
+                            <table class="w-full border-collapse">
+                                <tbody id="tvGiroTbody" class="divide-y divide-slate-200 dark:divide-slate-800 font-bold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-fluid-2xs font-bold text-slate-400 italic text-center border-t border-slate-200 dark:border-slate-800 pt-0.5 shrink-0">
+                *Suku bunga dapat berubah sewaktu-waktu.
+            </div>
+        </div>
+
+        <!-- SISI 2: MEDIA PROMO PLAYER (AUTO-FIT TO SCREEN) -->
+        <div class="bg-dynamic-card rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between overflow-hidden shadow-lg min-h-0">
+            <div class="bg-dynamic-header text-white px-3 py-1.5 flex items-center justify-between shadow shrink-0 z-10">
+                <div class="flex items-center space-x-2 truncate">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                    <h2 id="tvDisplayBankName" class="text-fluid-sm font-black tracking-wider uppercase truncate">BANK JATIM</h2>
+                    <span id="tvDisplayBranchDetail" class="text-fluid-xs font-extrabold text-amber-300 uppercase tracking-widest pl-2 border-l border-white/20 truncate">CABANG BATAM</span>
+                </div>
+                <button onclick="window.switchTab('kiosk')" title="Menu Utama" class="p-1.5 bg-white/20 hover:bg-white/30 text-white font-bold text-fluid-xs rounded-lg border border-white/20 flex items-center justify-center shadow-sm active:scale-95 transition-all shrink-0">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+            </div>
+
+            <!-- PLAYER MEDIA PROMO UTAMA (FULL FIT) -->
+            <div class="flex-1 media-fit-container flex items-center justify-center min-h-0 relative">
+                <img id="tvPromoImage" src="https://placehold.co/800x400/8B0000/FFFFFF?text=Bank+Jatim+Cabang+Batam" class="hidden" alt="Promo">
+                
+                <div id="tvPromoTextBox" class="w-full h-full hidden flex flex-col items-center justify-center p-6 text-center transition-all duration-500 z-10">
+                    <p id="tvPromoTextContent" class="text-fluid-xl font-black tracking-wide leading-tight whitespace-pre-line max-w-2xl drop-shadow-md"></p>
+                </div>
+
+                <!-- CONTAINER YOUTUBE API PLAYER -->
+                <div id="tvPromoYoutubeWrapper" class="hidden">
+                    <div id="tvPromoYoutubePlayer"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SISI 3: KURS VALAS / FOREX (KIRI BAWAH) -->
+        <div class="bg-dynamic-card rounded-2xl p-2 sm:p-2.5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between shadow-lg space-y-1 min-h-0 overflow-hidden">
+            <div class="bg-dynamic-header text-white px-2.5 py-1 rounded-t-lg font-black text-fluid-xs uppercase tracking-wider flex justify-between items-center shadow shrink-0">
+                <span class="flex items-center space-x-1.5 shrink-0 truncate">
+                    <i class="fa-solid fa-coins text-amber-300"></i>
+                    <span id="tvValasHeaderTitle">KURS VALAS / FOREX</span>
+                </span>
+                <span id="tvValasUpdateText" class="text-fluid-2xs text-white/90 font-bold px-2 text-center truncate">
+                    Update pada: Hari Ini
+                </span>
+                <span class="text-fluid-2xs text-amber-300 font-extrabold shrink-0">IDR</span>
+            </div>
+            
+            <div id="tvValasTheadContainer" class="shrink-0 bg-slate-100 dark:bg-slate-800 text-dynamic-primary font-black border-b z-10 rounded-b-md shadow-sm">
+                <table class="table-fixed w-full text-center border-collapse">
+                    <thead id="tvValasThead">
+                        <tr class="border-b border-slate-200 dark:border-slate-700">
+                            <th class="w-[20%] py-1 px-0.5 text-left pl-2 font-black" rowspan="2">Valas</th>
+                            <th class="w-[40%] py-0.5 px-0.5 border-l border-slate-200 dark:border-slate-700 font-black" colspan="2">TT (Telegraphic)</th>
+                            <th class="w-[40%] py-0.5 px-0.5 border-l border-slate-200 dark:border-slate-700 font-black" colspan="2">Banknote</th>
+                        </tr>
+                        <tr class="bg-slate-200/70 dark:bg-slate-800/90 font-black text-slate-700 dark:text-slate-200">
+                            <th id="tvThTtBeli" class="w-[20%] py-0.5 px-0.5 border-l border-slate-200 dark:border-slate-700 font-extrabold">Beli</th>
+                            <th id="tvThTtJual" class="w-[20%] py-0.5 px-0.5 font-extrabold">Jual</th>
+                            <th id="tvThBnBeli" class="w-[20%] py-0.5 px-0.5 border-l border-slate-200 dark:border-slate-700 font-extrabold">Beli</th>
+                            <th id="tvThBnJual" class="w-[20%] py-0.5 px-0.5 font-extrabold">Jual</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+
+            <div class="overflow-hidden flex-1 relative min-h-0">
+                <div class="scroll-up-animation w-full">
+                    <table class="table-fixed w-full text-center border-collapse">
+                        <tbody id="tvValasTbody" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono font-black"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SISI 4: LOKET & SERVICE ASSISTANT (KANAN BAWAH) -->
+        <div class="bg-dynamic-card rounded-2xl border-2 border-dynamic-primary p-2 sm:p-3 flex flex-col justify-between shadow-2xl relative overflow-hidden pulse-glow min-h-0">
+            <div class="grid grid-cols-12 text-center bg-dynamic-header text-white py-1 rounded-xl font-black text-fluid-xs uppercase tracking-wider shadow shrink-0">
+                <div class="col-span-8 border-r border-white/20">NOMOR ANTRIAN DIPANGGIL</div>
+                <div class="col-span-4">LOKET / MEJA</div>
+            </div>
+
+            <div class="grid grid-cols-12 text-center items-center flex-1 my-auto py-1 min-h-0">
+                <div class="col-span-8 border-r-2 border-slate-200 dark:border-slate-800 px-1 flex flex-col justify-center items-center h-full">
+                    <div id="tvMainServiceType" class="text-fluid-xs font-black uppercase text-dynamic-primary tracking-widest truncate max-w-full">
+                        TELLER
+                    </div>
+                    <div id="tvMainNumber" class="text-fluid-hero font-black font-mono text-dynamic-primary tracking-wider animate-slow-blink leading-none py-0.5">
+                        ---
+                    </div>
+                </div>
+                <div class="col-span-4 px-1 flex flex-col justify-center items-center h-full">
+                    <span class="text-fluid-2xs font-extrabold uppercase text-slate-400 block mb-0.5">MENUJU</span>
+                    <div id="tvMainLoket" class="text-fluid-3xl font-black font-mono text-dynamic-main tracking-wider leading-none">
+                        --
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-200 dark:border-slate-800 pt-1.5 shrink-0">
+                <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1 flex justify-between items-center px-0.5">
+                    <span>Status Seluruh Loket</span>
+                    <span class="text-dynamic-primary font-mono"><i class="fa-solid fa-circle-dot text-[8px] animate-pulse mr-1"></i>Live</span>
+                </div>
+                <div id="tvCountersGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-1 max-h-[85px] sm:max-h-[100px] overflow-y-auto no-scrollbar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AREA RUNNING TEXT & FOOTER -->
+    <div class="flex flex-col space-y-0.5 shrink-0 w-full pt-0.5 border-t border-slate-200 dark:border-slate-800">
+        <div class="bg-dynamic-header text-white px-3 py-1.5 rounded-xl shadow-md marquee-container flex items-center shrink-0 border border-white/10">
+            <div id="tvRunningText" class="marquee-content text-fluid-xs font-extrabold tracking-wide">
+                Selamat datang di Bank Jatim Cabang Batam. Mengutamakan Kepuasan dan Kenyamanan Nasabah. Jam Operasional: 08:00 - 15:30 WIB.
+            </div>
+        </div>
+
+        <div id="tvFooterContainer" class="flex flex-wrap items-center justify-center space-x-2 px-2 text-fluid-2xs text-slate-400 font-bold text-center">
+            <span id="tvFooterCopyrightText">© 2026 NAKA-Pass. All Rights Reserved.</span>
+            <span id="tvFooterDot">•</span>
+            <span id="tvFooterDeveloperText">Developed by <strong class="text-dynamic-primary font-black uppercase">Ardinaka Digital</strong></span>
+        </div>
+    </div>
+</section>
+
+<!-- LOAD YOUTUBE IFRAME API -->
+<script src="https://www.youtube.com/iframe_api"></script>
+
+<script>
+    let isAudioUnlocked = true;
+    let mediaTimer = null;
+    let ytPlayerInstance = null;
+    let currentActiveVideoId = null;
+
+    // HELPER EXTRAKSI YOUTUBE VIDEO ID
+    window.extractYouTubeId = function(url) {
+        if (!url) return '';
+        var regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+        var match = String(url).match(regExp);
+        return (match && match[2].length === 11) ? match[2] : String(url).trim();
+    };
+
+    /**
+     * RENDER FOOTER BRANDING DISPLAY TV DARI CONFIG SERVER & REALTIME SYNC
+     */
+    window.renderDisplayFooterBranding = function(res) {
+        const tvFooter = document.getElementById('tvFooterContainer');
+        const tvCpy = document.getElementById('tvFooterCopyrightText');
+        const tvDot = document.getElementById('tvFooterDot');
+        const tvDev = document.getElementById('tvFooterDeveloperText');
+
+        if (!tvFooter) return;
+
+        const cfg = (res && res.config) ? res.config : (window.state || {});
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        const showCpy = (cfg.showCopyright === 'Y' || cfg.showCopyright === true || cfg.show_copyright === 'Y');
+        const cpyText = cfg.copyrightText || cfg.copyright_text || "© 2026 NAKA-Pass. All Rights Reserved.";
+        const cpyHideUntil = cfg.copyrightHideUntil || cfg.copyright_hide_until || "";
+
+        const showDev = (cfg.showDeveloper === 'Y' || cfg.showDeveloper === true || cfg.show_developer === 'Y');
+        const devText = cfg.developerText || cfg.developer_text || "Developed by Ardinaka Digital";
+        const devHideUntil = cfg.developerHideUntil || cfg.developer_hide_until || "";
+
+        // LOGIKA VISIBILITAS LINE 1 (COPYRIGHT)
+        let isCpyVisible = true;
+        if (showCpy) {
+            isCpyVisible = true;
+        } else {
+            if (cpyHideUntil && cpyHideUntil !== "") {
+                isCpyVisible = (todayStr > cpyHideUntil); // Otomatis tampil kembali jika tanggal saat ini sudah melebihi cpyHideUntil
+            } else {
+                isCpyVisible = false; // Permanen Sembunyi
+            }
+        }
+
+        // LOGIKA VISIBILITAS LINE 2 (DEVELOPER)
+        let isDevVisible = true;
+        if (showDev) {
+            isDevVisible = true;
+        } else {
+            if (devHideUntil && devHideUntil !== "") {
+                isDevVisible = (todayStr > devHideUntil); // Otomatis tampil kembali jika tanggal saat ini sudah melebihi devHideUntil
+            } else {
+                isDevVisible = false; // Permanen Sembunyi
+            }
+        }
+
+        if (tvCpy) {
+            tvCpy.innerText = cpyText;
+            if (isCpyVisible) tvCpy.classList.remove('hidden');
+            else tvCpy.classList.add('hidden');
+        }
+
+        if (tvDev) {
+            tvDev.innerHTML = devText.replace(/Ardinaka Digital/gi, '<strong class="text-dynamic-primary font-black uppercase">Ardinaka Digital</strong>');
+            if (isDevVisible) tvDev.classList.remove('hidden');
+            else tvDev.classList.add('hidden');
+        }
+
+        if (tvDot) {
+            if (isCpyVisible && isDevVisible) tvDot.classList.remove('hidden');
+            else tvDot.classList.add('hidden');
+        }
+
+        if (!isCpyVisible && !isDevVisible) {
+            tvFooter.classList.add('hidden');
+        } else {
+            tvFooter.classList.remove('hidden');
+        }
+    };
+
+    window.updateDisplayFromSync = function(res) {
+        if (!res) return;
+
+        if (window.isSavingConfig || (window.state && window.state.currentTab === 'supervisor')) {
+            return;
+        }
+
+        // 1. UPDATE STATE DARI CONFIG SERVER
+        if (res.config) {
+            if (!window.state) window.state = {};
+
+            if (res.config.bankName !== undefined) window.state.bankName = res.config.bankName;
+            if (res.config.branchDetail !== undefined) window.state.branchDetail = res.config.branchDetail;
+            if (res.config.branchAddress !== undefined) window.state.branchAddress = res.config.branchAddress;
+            if (res.config.logoUrl !== undefined) window.state.logoUrl = res.config.logoUrl;
+
+            if (res.config.depositoTitle !== undefined) window.state.depositoTitle = res.config.depositoTitle;
+            if (res.config.depositoData !== undefined) {
+                window.state.depositoData = typeof res.config.depositoData === 'string'
+                    ? JSON.parse(res.config.depositoData) : res.config.depositoData;
+            }
+
+            if (res.config.giroTitle !== undefined) window.state.giroTitle = res.config.giroTitle;
+            if (res.config.giroData !== undefined) {
+                window.state.giroData = typeof res.config.giroData === 'string'
+                    ? JSON.parse(res.config.giroData) : res.config.giroData;
+            }
+
+            if (res.config.sisi1FontSize !== undefined) window.state.sisi1FontSize = res.config.sisi1FontSize;
+            if (res.config.sisi1LabelColor !== undefined) window.state.sisi1LabelColor = res.config.sisi1LabelColor;
+            if (res.config.sisi1RateColor !== undefined) window.state.sisi1RateColor = res.config.sisi1RateColor;
+
+            if (res.config.sisi3FontSize !== undefined) window.state.sisi3FontSize = res.config.sisi3FontSize;
+            if (res.config.valasCodeColor !== undefined) window.state.valasCodeColor = res.config.valasCodeColor;
+            if (res.config.valasTtBeliColor !== undefined) window.state.valasTtBeliColor = res.config.valasTtBeliColor;
+            if (res.config.valasTtJualColor !== undefined) window.state.valasTtJualColor = res.config.valasTtJualColor;
+            if (res.config.valasBnBeliColor !== undefined) window.state.valasBnBeliColor = res.config.valasBnBeliColor;
+            if (res.config.valasBnJualColor !== undefined) window.state.valasBnJualColor = res.config.valasBnJualColor;
+
+            if (res.config.valasTitle !== undefined) window.state.valasTitle = res.config.valasTitle;
+            if (res.config.valasData !== undefined) {
+                window.state.valasData = typeof res.config.valasData === 'string'
+                    ? JSON.parse(res.config.valasData) : res.config.valasData;
+            }
+            if (res.config.valasUpdateText !== undefined) window.state.valasUpdateText = res.config.valasUpdateText;
+
+            if (res.config.runningText !== undefined) window.state.runningText = res.config.runningText;
+            if (res.config.bannerInterval !== undefined) window.state.bannerInterval = res.config.bannerInterval;
+
+            if (res.config.ttsRate !== undefined) window.state.ttsRate = res.config.ttsRate;
+            if (res.config.ttsPitch !== undefined) window.state.ttsPitch = res.config.ttsPitch;
+            if (res.config.ttsLang !== undefined) window.state.ttsLang = res.config.ttsLang;
+
+            const rawPromo = res.config.promoSlots || res.config.media_promo_banner;
+            if (rawPromo) {
+                try {
+                    const parsedPromo = typeof rawPromo === 'string' ? JSON.parse(rawPromo) : rawPromo;
+                    if (Array.isArray(parsedPromo) && parsedPromo.length > 0) {
+                        const currentStr = JSON.stringify(window.state.promoSlots || []);
+                        const newStr = JSON.stringify(parsedPromo);
+                        if (currentStr !== newStr) {
+                            window.state.promoSlots = parsedPromo;
+                            if (typeof window.startMediaPlaylist === 'function') {
+                                window.startMediaPlaylist();
+                            }
+                        }
+                    }
+                } catch(e) {}
+            }
+        }
+
+        // 2. UPDATE RUNNING TEXT
+        if (window.state && window.state.runningText) {
+            const rEl = document.getElementById('tvRunningText');
+            if (rEl) rEl.innerText = window.state.runningText;
+        }
+
+        if (typeof window.applyDisplayBranding === 'function') window.applyDisplayBranding();
+
+        // 3. PANGGILAN ANTRIAN UTAMA & CLEAR SCREEN SAAT SELESAI
+        if (res.callState && res.callState.mainCall) {
+            const call = res.callState.mainCall;
+            const categoryName = (call.category || (call.code && call.code.startsWith('A-') ? 'TELLER' : 'SERVICE ASSISTANT')).toUpperCase();
+            
+            const mType = document.getElementById('tvMainServiceType'); 
+            if (mType) mType.innerText = categoryName;
+            
+            const mNum = document.getElementById('tvMainNumber'); 
+            if (mNum) mNum.innerText = call.code;
+            
+            const mLok = document.getElementById('tvMainLoket'); 
+            if (mLok) mLok.innerText = call.counter.toUpperCase();
+
+            const callUniqueKey = call.code + "_" + call.counter + "_" + call.time;
+            if (window.state.lastCallCode !== callUniqueKey) {
+                window.state.lastCallCode = callUniqueKey;
+                if (typeof window.announceQueueAudio === 'function') window.announceQueueAudio(call.code, call.counter);
+            }
+        } else {
+            // RESET LAYAR TV DISPLAY SAAT SINKRONISASI MENUNJUKKAN TIDAK ADA PANGGILAN AKTIF
+            const mType = document.getElementById('tvMainServiceType'); if (mType) mType.innerText = 'TELLER / SA';
+            const mNum = document.getElementById('tvMainNumber'); if (mNum) mNum.innerText = '---';
+            const mLok = document.getElementById('tvMainLoket'); if (mLok) mLok.innerText = '--';
+        }
+
+        // 4. RE-RENDER TABEL & FOOTER BRANDING
+        window.renderSisi1Tables();
+        window.renderSisi3ValasTable();
+        window.renderTVCountersGrid();
+        window.renderDisplayFooterBranding(res);
+    };
+
+    window.applyDisplayBranding = function() {
+        const bName = window.state?.bankName || 'BANK JATIM';
+        const bDetail = window.state?.branchDetail || 'CABANG BATAM';
+        const logoUrl = (window.currentTenant && window.currentTenant.logoUrl) ? window.currentTenant.logoUrl : (window.state?.logoUrl || null);
+
+        const tvName = document.getElementById('tvDisplayBankName'); if (tvName) tvName.innerText = bName.toUpperCase();
+        const tvDetail = document.getElementById('tvDisplayBranchDetail'); if (tvDetail) tvDetail.innerText = bDetail.toUpperCase();
+
+        if (logoUrl) {
+            const elLogo = document.getElementById('tvHeaderLogo');
+            if (elLogo) { elLogo.src = logoUrl; elLogo.classList.remove('hidden'); }
+            const elFb = document.getElementById('tvHeaderLogoFallback');
+            if (elFb) elFb.classList.add('hidden');
+        }
+    };
+
+    window.renderSisi1Tables = function() {
+        const depTitleEl = document.getElementById('tvDepositoHeaderTitle');
+        if (depTitleEl) depTitleEl.innerText = window.state?.depositoTitle || 'Deposito';
+
+        const giroTitleEl = document.getElementById('tvGiroHeaderTitle');
+        if (giroTitleEl) giroTitleEl.innerText = window.state?.giroTitle || 'Giro Saldo';
+
+        const fontSizeClass = window.state?.sisi1FontSize || 'text-fluid-xs';
+        const labelColor = window.state?.sisi1LabelColor || '';
+        const rateColor = window.state?.sisi1RateColor || '';
+
+        const styleLabel = labelColor ? `style="color: ${labelColor} !important;"` : '';
+        const styleRate = rateColor ? `style="color: ${rateColor} !important;"` : '';
+
+        const depTbody = document.getElementById('tvDepositoTbody');
+        if (depTbody) {
+            depTbody.innerHTML = '';
+            const data = window.state?.depositoData || [];
+            if (data.length > 0) {
+                const renderData = [...data, ...data];
+                renderData.forEach(item => {
+                    const tenorText = item.tenor || item[0] || '';
+                    const rateText = item.rate || item[1] || '';
+                    const tr = document.createElement('tr');
+                    tr.className = fontSizeClass;
+                    tr.innerHTML = `<td class="py-1.5 px-2 font-bold truncate text-slate-800 dark:text-slate-100" ${styleLabel}>${tenorText}</td><td class="py-1.5 px-2 text-right font-mono font-black text-dynamic-primary whitespace-nowrap" ${styleRate}>${rateText}</td>`;
+                    depTbody.appendChild(tr);
+                });
+            }
+        }
+
+        const giroTbody = document.getElementById('tvGiroTbody');
+        if (giroTbody) {
+            giroTbody.innerHTML = '';
+            const data = window.state?.giroData || [];
+            if (data.length > 0) {
+                const renderData = [...data, ...data];
+                renderData.forEach(item => {
+                    const tierText = item.tier || item[0] || '';
+                    const rateText = item.rate || item[1] || '';
+                    const tr = document.createElement('tr');
+                    tr.className = fontSizeClass;
+                    tr.innerHTML = `<td class="py-1.5 px-2 font-bold truncate text-slate-800 dark:text-slate-100" ${styleLabel}>${tierText}</td><td class="py-1.5 px-2 text-right font-mono font-black text-dynamic-primary whitespace-nowrap" ${styleRate}>${rateText}</td>`;
+                    giroTbody.appendChild(tr);
+                });
+            }
+        }
+    };
+
+    window.renderSisi3ValasTable = function() {
+        const valasTitleEl = document.getElementById('tvValasHeaderTitle');
+        if (valasTitleEl) valasTitleEl.innerText = window.state?.valasTitle || 'KURS VALAS / FOREX';
+
+        const fontSizeClass = window.state?.sisi3FontSize || 'text-fluid-xs';
+        const codeColor = window.state?.valasCodeColor || '';
+        const ttBeliColor = window.state?.valasTtBeliColor || '#059669';
+        const ttJualColor = window.state?.valasTtJualColor || '#dc2626';
+        const bnBeliColor = window.state?.valasBnBeliColor || '#059669';
+        const bnJualColor = window.state?.valasBnJualColor || '#dc2626';
+
+        const styleCode = codeColor ? `style="color: ${codeColor} !important;"` : '';
+        const styleTtBeli = `style="color: ${ttBeliColor} !important;"`;
+        const styleTtJual = `style="color: ${ttJualColor} !important;"`;
+        const styleBnBeli = `style="color: ${bnBeliColor} !important;"`;
+        const styleBnJual = `style="color: ${bnJualColor} !important;"`;
+
+        // UPDATE HEADER TABLE FONT SIZE
+        const theadTbl = document.querySelector('#tvValasTheadContainer table');
+        if (theadTbl) theadTbl.className = `table-fixed w-full text-center border-collapse ${fontSizeClass}`;
+
+        const thTtBeli = document.getElementById('tvThTtBeli'); if (thTtBeli) thTtBeli.style.color = ttBeliColor;
+        const thTtJual = document.getElementById('tvThTtJual'); if (thTtJual) thTtJual.style.color = ttJualColor;
+        const thBnBeli = document.getElementById('tvThBnBeli'); if (thBnBeli) thBnBeli.style.color = bnBeliColor;
+        const thBnJual = document.getElementById('tvThBnJual'); if (thBnJual) thBnJual.style.color = bnJualColor;
+
+        const tbody = document.getElementById('tvValasTbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        const data = window.state?.valasData || [];
+        if (data.length > 0) {
+            const renderData = [...data, ...data];
+            renderData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = fontSizeClass;
+                tr.innerHTML = `
+                    <td class="w-[20%] py-1.5 px-1 text-left pl-2 font-black text-dynamic-primary truncate" ${styleCode}>${item.code || ''}</td>
+                    <td class="w-[20%] py-1.5 px-1 border-l border-slate-200 dark:border-slate-800 font-mono font-black" ${styleTtBeli}>${item.ttBeli || ''}</td>
+                    <td class="w-[20%] py-1.5 px-1 font-mono font-black" ${styleTtJual}>${item.ttJual || ''}</td>
+                    <td class="w-[20%] py-1.5 px-1 border-l border-slate-200 dark:border-slate-800 font-mono font-black" ${styleBnBeli}>${item.bnBeli || ''}</td>
+                    <td class="w-[20%] py-1.5 px-1 font-mono font-black" ${styleBnJual}>${item.bnJual || ''}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        const updateEl = document.getElementById('tvValasUpdateText');
+        if (updateEl) {
+            updateEl.innerText = window.state?.valasUpdateText || 'Update pada: Hari Ini';
+        }
+    };
+
+    // SYSTEM MEDIA CONTROL
+    window.startMediaPlaylist = function() {
+        if (mediaTimer) { clearTimeout(mediaTimer); mediaTimer = null; }
+        if (!window.state) return;
+        
+        var slots = window.state.promoSlots || [];
+        if (typeof slots === 'string') {
+            try { slots = JSON.parse(slots); } catch(e){}
+        }
+
+        if (!Array.isArray(slots) || slots.length === 0) {
+            slots = [{ type: 'image', duration: 10, url: 'https://placehold.co/800x400/8B0000/FFFFFF?text=Bank+Jatim+Cabang+Batam' }];
+        }
+        
+        window.state.playlist = slots;
+
+        // CEK APAKAH ADA SLOT YOUTUBE DI PROMO
+        var ytIndex = slots.findIndex(function(item) { return item && item.type === 'youtube'; });
+
+        if (ytIndex !== -1) {
+            window.state.currentMediaIdx = ytIndex;
+            window.renderSingleMediaSlot(slots[ytIndex], true);
+        } else {
+            if (!window.state.currentMediaIdx || window.state.currentMediaIdx >= slots.length) {
+                window.state.currentMediaIdx = 0;
+            }
+            window.renderSingleMediaSlot(slots[window.state.currentMediaIdx], false);
+        }
+    };
+
+    window.renderSingleMediaSlot = function(item, isLockedYoutube) {
+        if (mediaTimer) { clearTimeout(mediaTimer); mediaTimer = null; }
+        if (!item) return;
+
+        const imgEl = document.getElementById('tvPromoImage');
+        const textContainer = document.getElementById('tvPromoTextBox');
+        const ytWrapper = document.getElementById('tvPromoYoutubeWrapper');
+
+        if (item.type === 'youtube') {
+            if (imgEl) imgEl.classList.add('hidden');
+            if (textContainer) textContainer.classList.add('hidden');
+            if (ytWrapper) ytWrapper.classList.remove('hidden');
+
+            var ytId = item.videoId || window.extractYouTubeId(item.url) || 'dQw4w9WgXcQ';
+
+            if (currentActiveVideoId === ytId && ytPlayerInstance) {
+                return;
+            }
+            currentActiveVideoId = ytId;
+
+            if (window.YT && window.YT.Player) {
+                if (!ytPlayerInstance) {
+                    ytPlayerInstance = new YT.Player('tvPromoYoutubePlayer', {
+                        videoId: ytId,
+                        playerVars: {
+                            'autoplay': 1,
+                            'mute': 1,
+                            'controls': 0,
+                            'rel': 0,
+                            'modestbranding': 1,
+                            'loop': 1,
+                            'playlist': ytId,
+                            'playsinline': 1,
+                            'disablekb': 1,
+                            'fs': 0,
+                            'iv_load_policy': 3
+                        },
+                        events: {
+                            'onReady': function(evt) {
+                                evt.target.playVideo();
+                            },
+                            'onStateChange': function(evt) {
+                                if (evt.data === 0) {
+                                    if (isLockedYoutube) {
+                                        evt.target.playVideo();
+                                    } else {
+                                        window.advancePromoSlotIndex();
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    ytPlayerInstance.loadVideoById(ytId);
+                }
+            } else {
+                ytWrapper.innerHTML = '<iframe src="https://www.youtube.com/embed/' + ytId + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + ytId + '&modestbranding=1&rel=0" class="w-full h-full border-0 pointer-events-none"></iframe>';
+            }
+
+        } else if (item.type === 'image') {
+            if (textContainer) textContainer.classList.add('hidden');
+            if (ytWrapper) ytWrapper.classList.add('hidden');
+
+            if (imgEl) {
+                imgEl.src = item.url || 'https://placehold.co/800x400/8B0000/FFFFFF?text=Bank+Jatim+Cabang+Batam';
+                imgEl.classList.remove('hidden');
+            }
+
+            var slotDurationSec = (item.duration !== undefined && item.duration !== null && parseInt(item.duration) > 0)
+                ? parseInt(item.duration)
+                : (parseInt(window.state.bannerInterval) || 10);
+
+            mediaTimer = setTimeout(function() { window.advancePromoSlotIndex(); }, slotDurationSec * 1000);
+
+        } else if (item.type === 'text') {
+            if (imgEl) imgEl.classList.add('hidden');
+            if (ytWrapper) ytWrapper.classList.add('hidden');
+
+            var textContent = document.getElementById('tvPromoTextContent');
+            if (textContainer && textContent) {
+                textContainer.style.backgroundColor = item.bgColor || '#8B0000';
+                textContainer.style.color = item.textColor || '#FFFFFF';
+                textContent.innerText = item.content || 'Informasi Bank Jatim';
+                textContainer.classList.remove('hidden');
+            }
+
+            var slotDurationSec = (item.duration !== undefined && item.duration !== null && parseInt(item.duration) > 0)
+                ? parseInt(item.duration)
+                : (parseInt(window.state.bannerInterval) || 10);
+
+            mediaTimer = setTimeout(function() { window.advancePromoSlotIndex(); }, slotDurationSec * 1000);
+        }
+    };
+
+    window.advancePromoSlotIndex = function() {
+        if (!window.state?.playlist || window.state.playlist.length === 0) return;
+        window.state.currentMediaIdx = (window.state.currentMediaIdx + 1) % window.state.playlist.length;
+        window.renderSingleMediaSlot(window.state.playlist[window.state.currentMediaIdx], false);
+    };
+
+    window.renderTVCountersGrid = function() {
+        const grid = document.getElementById('tvCountersGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        const statusMap = window.state?.counterStatus || {};
+        
+        Object.keys(statusMap).forEach(counterName => {
+            const info = statusMap[counterName];
+            let displayCounterLabel = counterName.replace(/Service Assistant/gi, 'SA');
+            const isActive = info.activeQueue && info.activeQueue !== '---';
+
+            const card = document.createElement('div');
+            card.className = `p-1 rounded-lg border ${isActive ? 'bg-dynamic-primary/10 border-dynamic-primary/50' : 'bg-dynamic-body border-slate-200 dark:border-slate-800'} flex items-center justify-between text-fluid-2xs transition-all`;
+            card.innerHTML = `
+                <div class="truncate mr-1">
+                    <span class="text-[8px] font-black uppercase text-slate-400 block truncate">${displayCounterLabel}</span>
+                    <div class="text-fluid-xs font-black font-mono ${isActive ? 'text-dynamic-primary' : 'text-slate-400'}">${info.activeQueue || '---'}</div>
+                </div>
+                <div class="w-4 h-4 rounded-full ${isActive ? 'bg-dynamic-primary text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-400'} flex items-center justify-center text-[8px] font-bold shrink-0">
+                    <i class="fa-solid ${isActive ? 'fa-user-check' : 'fa-desktop'}"></i>
+                </div>`;
+            grid.appendChild(card);
+        });
+    };
+
+    window.enableAudioSystem = function() {
+        isAudioUnlocked = true;
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.resume();
+        }
+        window.playChimeSound();
+    };
+
+    window.playChimeSound = function() {
+        try {
+            if (typeof Tone !== 'undefined') {
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("C5", "8n", now);
+                synth.triggerAttackRelease("G5", "8n", now + 0.15);
+            }
+        } catch (e) {}
+    };
+
+    // SUARA PANGGILAAN DINAMIS
+    window.announceQueueAudio = function(code, counterName) {
+        window.playChimeSound();
+        setTimeout(() => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.resume();
+                const prefix = code.charAt(0);
+                const parts = code.split('-');
+                const num = parts.length > 1 ? parseInt(parts[1], 10) : code;
+
+                let spokenCounter = (counterName || 'Loket').replace(/\bSA\b/gi, 'Service Assistant');
+
+                const ut = new SpeechSynthesisUtterance(`Nomor antrian ${prefix}, ${num}, silakan menuju ke ${spokenCounter}.`);
+                
+                ut.lang = window.state?.ttsLang || 'id-ID'; 
+                ut.rate = parseFloat(window.state?.ttsRate) || 0.85; 
+                ut.pitch = parseFloat(window.state?.ttsPitch) || 1.0;
+                
+                window.speechSynthesis.speak(ut);
+            }
+        }, 600);
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        window.enableAudioSystem();
+        window.applyDisplayBranding();
+        window.renderSisi1Tables();
+        window.renderSisi3ValasTable();
+        window.renderTVCountersGrid();
+        window.renderDisplayFooterBranding();
+        window.startMediaPlaylist();
+    });
+</script>
