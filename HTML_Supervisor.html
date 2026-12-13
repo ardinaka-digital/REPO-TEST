@@ -1,6 +1,6 @@
 <!--
-============================================================================
-FILE: HTML_Supervisor.html
+// ============================================================================
+// FILE: HTML_Supervisor.html (VERSI FINAL UPGRADE LENGKAP)
 DESKRIPSI: Interface Supervisor Modern Multi-Tenant (NAKA-Pass - Ardinaka Digital)
 FITUR LENGKAP: Kontrol Warna Granular, Font Fluid, Loket/PIN, Header/Logo Drive CDN,
                Sisi 1 Deposito/Giro, Sisi 3 Kurs Valas Per-Kolom, Media Promo Banner 
@@ -403,7 +403,17 @@ Simpan tiket ini hingga nomor Anda dipanggil.</textarea>
                         <span>Pengaturan Suara Panggilan Antrian (TTS)</span>
                     </h4>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="font-bold block uppercase text-slate-500 mb-1">Karakter & Mode Suara</label>
+                            <select id="cfgVoiceGender" class="w-full p-2.5 rounded-xl border bg-dynamic-body font-bold">
+                                <option value="female">Suara Cewek</option>
+                                <option value="male">Suara Cowok</option>
+                                <option value="alternate">Bergantian Otomatis (Cewek ↔ Cowok)</option>
+                                <option value="by_service">Otomatis Layanan (Teller Cewek / SA Cowok)</option>
+                            </select>
+                        </div>
+
                         <div>
                             <label class="font-bold block uppercase text-slate-500 mb-1">Kecepatan Bicara (Rate)</label>
                             <input type="range" id="cfgTtsRate" min="0.5" max="1.5" step="0.1" value="0.9" onchange="document.getElementById('ttsRateVal').innerText = this.value" class="w-full accent-dynamic-primary">
@@ -568,6 +578,9 @@ Simpan tiket ini hingga nomor Anda dipanggil.</textarea>
 
             // AUDIO TTS CONFIG
             if (document.getElementById('cfgTtsRate')) {
+                if (document.getElementById('cfgVoiceGender')) {
+                    document.getElementById('cfgVoiceGender').value = st.voiceGender || 'female';
+                }
                 document.getElementById('cfgTtsRate').value = st.ttsRate || 0.9;
                 if (document.getElementById('ttsRateVal')) document.getElementById('ttsRateVal').innerText = st.ttsRate || 0.9;
             }
@@ -965,12 +978,16 @@ Simpan tiket ini hingga nomor Anda dipanggil.</textarea>
         var rate = parseFloat(document.getElementById('cfgTtsRate') ? document.getElementById('cfgTtsRate').value : 0.9);
         var pitch = parseFloat(document.getElementById('cfgTtsPitch') ? document.getElementById('cfgTtsPitch').value : 1.0);
         var lang = document.getElementById('cfgTtsLang') ? document.getElementById('cfgTtsLang').value : 'id-ID';
+        var voiceGender = document.getElementById('cfgVoiceGender') ? document.getElementById('cfgVoiceGender').value : 'female';
 
         var text = "Nomor antrian, A, Nol, Nol, Satu. Silakan menuju ke Teller, Satu.";
         var utterance = new SpeechSynthesisUtterance(text);
         utterance.rate = rate;
         utterance.pitch = pitch;
         utterance.lang = lang;
+        if (typeof window.applyTtsVoiceGender === 'function') {
+            window.applyTtsVoiceGender(utterance, voiceGender, 'A-001', pitch);
+        }
 
         window.speechSynthesis.speak(utterance);
         if (typeof window.showToast === 'function') window.showToast('Memutar panggilan uji coba audio...', 'info');
@@ -1024,6 +1041,7 @@ Simpan tiket ini hingga nomor Anda dipanggil.</textarea>
         window.state.showQrTicket = document.getElementById('cfgShowQrTicket') ? document.getElementById('cfgShowQrTicket').checked : true;
 
         // BACA CONFIG AUDIO TTS
+        window.state.voiceGender = document.getElementById('cfgVoiceGender') ? document.getElementById('cfgVoiceGender').value : 'female';
         window.state.ttsRate = document.getElementById('cfgTtsRate') ? parseFloat(document.getElementById('cfgTtsRate').value) : 0.9;
         window.state.ttsPitch = document.getElementById('cfgTtsPitch') ? parseFloat(document.getElementById('cfgTtsPitch').value) : 1.0;
         window.state.ttsLang = document.getElementById('cfgTtsLang') ? document.getElementById('cfgTtsLang').value : 'id-ID';
@@ -1174,6 +1192,7 @@ Simpan tiket ini hingga nomor Anda dipanggil.</textarea>
             paperWidth: window.state.paperWidth,
             requirePhoto: window.state.requirePhoto,
             showQrTicket: window.state.showQrTicket,
+            voiceGender: window.state.voiceGender,
             ttsRate: window.state.ttsRate,
             ttsPitch: window.state.ttsPitch,
             ttsLang: window.state.ttsLang

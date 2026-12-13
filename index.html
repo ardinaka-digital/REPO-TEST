@@ -363,6 +363,13 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 window.state.previousTab = window.state.activeTab;
             }
             window.state.activeTab = tab;
+            try {
+                var tid = (window.currentTenant && window.currentTenant.spreadsheetId) ? window.currentTenant.spreadsheetId : 'default';
+                localStorage.setItem('naka_active_tab_' + tid, tab);
+                if (window.location && window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', '#' + tab);
+                }
+            } catch (e) {}
 
             ['kiosk', 'display', 'staff', 'supervisor'].forEach(t => {
                 const el = document.getElementById(`view-${t}`);
@@ -587,6 +594,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 if (res.config.pinTeller) window.state.staffPins.Teller = res.config.pinTeller;
                 if (res.config.pinSA) window.state.staffPins.SA = res.config.pinSA;
                 if (res.config.runningText) window.state.runningText = res.config.runningText;
+                if (res.config.voiceGender) window.state.voiceGender = res.config.voiceGender;
                 if (res.config.paperWidth) window.state.paperWidth = res.config.paperWidth;
                 if (res.config.ticketHeader !== undefined) window.state.ticketHeader = res.config.ticketHeader;
                 if (res.config.ticketFooter !== undefined) window.state.ticketFooter = res.config.ticketFooter;
@@ -685,6 +693,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                         if (cfg.valasData) window.state.valasData = typeof cfg.valasData === 'string' ? JSON.parse(cfg.valasData) : cfg.valasData;
                         if (cfg.bannerInterval) window.state.bannerInterval = cfg.bannerInterval;
                         if (cfg.runningText) window.state.runningText = cfg.runningText;
+                        if (cfg.voiceGender) window.state.voiceGender = cfg.voiceGender;
 
                         const rawPromo = cfg.promoSlots || cfg.media_promo_banner || cfg.promo_slots;
                         if (rawPromo) {
@@ -717,6 +726,20 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                         window.restoreConfigFromLocalStorage();
                         window.startTenantPolling();
                         window.checkAccountExpiryStatus();
+
+                        // Pulihkan halaman/tab terakhir yang dibuka di perangkat/browser ini
+                        try {
+                            var hashTab = (window.location.hash || '').replace('#', '').trim();
+                            var savedTab = localStorage.getItem('naka_active_tab_' + tenant.spreadsheetId) || localStorage.getItem('naka_active_tab_default');
+                            var targetTab = ['kiosk', 'display', 'staff', 'supervisor'].includes(hashTab)
+                                ? hashTab
+                                : (['kiosk', 'display', 'staff', 'supervisor'].includes(savedTab) ? savedTab : 'kiosk');
+                            if (targetTab === 'staff' && typeof window.restoreStaffSessionOnLoad === 'function') {
+                                window.restoreStaffSessionOnLoad();
+                            }
+                            window.switchTab(targetTab);
+                        } catch (errTab) {}
+
                         window.showToast(`Sesi dipulihkan. Selamat datang kembali ${tenant.bankName}!`, 'info');
                     }
                 }

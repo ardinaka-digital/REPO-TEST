@@ -99,6 +99,11 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
 </style>
 
 <section id="view-display" class="hidden w-full h-full max-w-[1920px] aspect-[16/9] mx-auto my-auto bg-dynamic-body text-dynamic-main p-2 sm:p-3 rounded-2xl select-none transition-colors duration-300 flex flex-col justify-between overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 relative">
+    <!-- Tombol 1x Klik Buka Kunci Autoplay Audio di Android TV / Smart TV -->
+    <button id="tvAudioUnlockBtn" onclick="window.enableAudioSystem()" class="fixed bottom-12 right-4 z-50 px-3.5 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-xl flex items-center space-x-2 animate-bounce border-2 border-white/80">
+        <i class="fa-solid fa-volume-high"></i>
+        <span>Aktifkan Suara TV</span>
+    </button>
     
     <!-- GRID UTAMA 4 SISI -->
     <div class="grid grid-cols-2 grid-rows-2 gap-2 sm:gap-3 flex-1 items-stretch min-h-0 mb-1.5 overflow-hidden">
@@ -415,6 +420,7 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
             if (res.config.ttsRate !== undefined) window.state.ttsRate = res.config.ttsRate;
             if (res.config.ttsPitch !== undefined) window.state.ttsPitch = res.config.ttsPitch;
             if (res.config.ttsLang !== undefined) window.state.ttsLang = res.config.ttsLang;
+            if (res.config.voiceGender !== undefined) window.state.voiceGender = res.config.voiceGender;
 
             const rawPromo = res.config.promoSlots || res.config.media_promo_banner;
             if (rawPromo) {
@@ -459,7 +465,9 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
             const callUniqueKey = call.code + "_" + call.counter + "_" + call.time;
             if (window.state.lastCallCode !== callUniqueKey) {
                 window.state.lastCallCode = callUniqueKey;
-                if (typeof window.announceQueueAudio === 'function') window.announceQueueAudio(call.code, call.counter);
+                if (window.state.activeTab === 'display' && typeof window.announceQueueAudio === 'function') {
+                    window.announceQueueAudio(call.code, call.counter);
+                }
             }
         } else {
             // RESET LAYAR TV DISPLAY SAAT SINKRONISASI MENUNJUKKAN TIDAK ADA PANGGILAN AKTIF
@@ -746,12 +754,102 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
         });
     };
 
+    window._tvAudioCtx = null;
+    window._ttsAudioCache = {};
+    window._currentAudioEl = null;
+
     window.enableAudioSystem = function() {
         isAudioUnlocked = true;
+        try {
+            if (typeof Tone !== 'undefined' && Tone.context && Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                if (!window._tvAudioCtx) window._tvAudioCtx = new AudioCtx();
+                if (window._tvAudioCtx.state === 'suspended') window._tvAudioCtx.resume();
+            }
+        } catch (e) {}
         if ('speechSynthesis' in window) {
-            window.speechSynthesis.resume();
+            try {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.resume();
+            } catch (e) {}
         }
+        var btn = document.getElementById('tvAudioUnlockBtn');
+        if (btn) btn.classList.add('hidden');
         window.playChimeSound();
+    };
+
+    window.resolveGenderChoice = function(mode, codeHint) {
+        var g = mode || 'female';
+        if (g === 'alternate') {
+            window._ttsAlternateMale = !window._ttsAlternateMale;
+            return window._ttsAlternateMale ? 'male' : 'female';
+        }
+        if (g === 'by_service') {
+            return (codeHint && codeHint.toString().toUpperCase().startsWith('B-')) ? 'male' : 'female';
+        }
+        return g;
+    };
+
+    window.playBase64AudioBuffer = function(dataUri, isMale) {
+        var rate = isMale ? 0.88 : 1.0;
+        try {
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                if (!window._tvAudioCtx) window._tvAudioCtx = new AudioCtx();
+                if (window._tvAudioCtx.state === 'suspended') window._tvAudioCtx.resume();
+
+                var base64 = dataUri.split(',')[1];
+                var binStr = atob(base64);
+                var len = binStr.length;
+                var bytes = new Uint8Array(len);
+                for (var i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+
+                window._tvAudioCtx.decodeAudioData(bytes.buffer.slice(0), function(buffer) {
+                    var src = window._tvAudioCtx.createBufferSource();
+                    src.buffer = buffer;
+                    src.playbackRate.value = rate;
+                    src.connect(window._tvAudioCtx.destination);
+                    src.start(0);
+                }, function() {
+                    var aud = new Audio(dataUri);
+                    aud.playbackRate = rate;
+                    aud.play().catch(function(){});
+                });
+                return;
+            }
+        } catch (e) {}
+
+        try {
+            if (window._currentAudioEl) {
+                window._currentAudioEl.pause();
+            }
+            var audio = new Audio(dataUri);
+            audio.playbackRate = rate;
+            window._currentAudioEl = audio;
+            audio.play().catch(function(){});
+        } catch (err) {}
+    };
+
+    window.playFreeServerTts = function(spokenText, lang, chosenGender) {
+        var isMale = (chosenGender === 'male');
+        var cacheKey = (lang || 'id-ID') + '::' + spokenText;
+        if (window._ttsAudioCache[cacheKey]) {
+            window.playBase64AudioBuffer(window._ttsAudioCache[cacheKey], isMale);
+            return;
+        }
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res && res.success && res.audioBase64) {
+                        window._ttsAudioCache[cacheKey] = res.audioBase64;
+                        window.playBase64AudioBuffer(res.audioBase64, isMale);
+                    }
+                })
+                .getFreeTtsAudioBase64(spokenText, lang || 'id-ID');
+        }
     };
 
     window.playChimeSound = function() {
@@ -765,27 +863,97 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
         } catch (e) {}
     };
 
-    // SUARA PANGGILAAN DINAMIS
+    // HELPER ENGINE SUARA COWOK / CEWEK / BERGANTIAN OTOMATIS (Web Speech API)
+    window._ttsAlternateMale = false;
+    window.applyTtsVoiceGender = function(utterance, mode, codeHint, basePitch) {
+        if (!utterance || !('speechSynthesis' in window)) return;
+        const targetLang = (utterance.lang || 'id-ID').toLowerCase();
+        let chosenGender = mode || 'female';
+
+        if (chosenGender === 'alternate') {
+            window._ttsAlternateMale = !window._ttsAlternateMale;
+            chosenGender = window._ttsAlternateMale ? 'male' : 'female';
+        } else if (chosenGender === 'by_service') {
+            chosenGender = (codeHint && codeHint.toString().toUpperCase().startsWith('B-')) ? 'male' : 'female';
+        }
+
+        const voices = window.speechSynthesis.getVoices() || [];
+        const langPrefix = targetLang.split('-')[0];
+        const langVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
+        const pool = langVoices.length > 0 ? langVoices : voices;
+
+        const maleRegex = /(ardi|andika|david|mark|daniel|male|pria|cowok|laki|george|alex|rishi)/i;
+        const femaleRegex = /(gadis|damayanti|zira|samantha|female|wanita|cewek|perempuan|siti|kanya)/i;
+
+        let selectedVoice = null;
+        if (chosenGender === 'male') {
+            selectedVoice = pool.find(v => maleRegex.test(v.name));
+        } else {
+            selectedVoice = pool.find(v => femaleRegex.test(v.name));
+        }
+
+        if (!selectedVoice && pool.length > 0) {
+            if (chosenGender === 'male' && pool.length > 1) {
+                selectedVoice = pool.find(v => !femaleRegex.test(v.name)) || pool[pool.length - 1];
+            } else {
+                selectedVoice = pool[0];
+            }
+        }
+
+        if (selectedVoice) utterance.voice = selectedVoice;
+
+        // Penyesuaian pitch otomatis bila browser/OS hanya menyediakan 1 voice default (mis. Google Bahasa Indonesia)
+        const p = parseFloat(basePitch) || 1.0;
+        if (chosenGender === 'male') {
+            const isExplicitMaleVoice = selectedVoice && maleRegex.test(selectedVoice.name);
+            utterance.pitch = isExplicitMaleVoice ? p : Math.max(0.65, Math.min(0.82, p - 0.22));
+        } else {
+            const isExplicitFemaleVoice = selectedVoice && femaleRegex.test(selectedVoice.name);
+            utterance.pitch = isExplicitFemaleVoice ? p : Math.min(1.25, Math.max(1.05, p + 0.05));
+        }
+    };
+
+    // SUARA PANGGILAN DINAMIS HYBRID (LOKAL BROWSER + FALLBACK MP3 ANDROID TV TANPA API KEY)
     window.announceQueueAudio = function(code, counterName) {
+        if (!window.state || window.state.activeTab !== 'display') return;
+
         window.playChimeSound();
         setTimeout(() => {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                window.speechSynthesis.resume();
-                const prefix = code.charAt(0);
-                const parts = code.split('-');
-                const num = parts.length > 1 ? parseInt(parts[1], 10) : code;
+            if (!window.state || window.state.activeTab !== 'display') return;
 
-                let spokenCounter = (counterName || 'Loket').replace(/\bSA\b/gi, 'Service Assistant');
+            const prefix = code.charAt(0);
+            const parts = code.split('-');
+            const num = parts.length > 1 ? parseInt(parts[1], 10) : code;
+            const spokenCounter = (counterName || 'Loket').replace(/\bSA\b/gi, 'Service Assistant');
+            const spokenText = `Nomor antrian ${prefix}, ${num}, silakan menuju ke ${spokenCounter}.`;
 
-                const ut = new SpeechSynthesisUtterance(`Nomor antrian ${prefix}, ${num}, silakan menuju ke ${spokenCounter}.`);
-                
-                ut.lang = window.state?.ttsLang || 'id-ID'; 
-                ut.rate = parseFloat(window.state?.ttsRate) || 0.85; 
-                ut.pitch = parseFloat(window.state?.ttsPitch) || 1.0;
-                
-                window.speechSynthesis.speak(ut);
+            const targetLang = window.state?.ttsLang || 'id-ID';
+            const voiceMode = window.state?.voiceGender || 'female';
+            const chosenGender = window.resolveGenderChoice(voiceMode, code);
+
+            const hasSpeechApi = ('speechSynthesis' in window);
+            const voices = hasSpeechApi ? (window.speechSynthesis.getVoices() || []) : [];
+
+            if (hasSpeechApi && voices.length > 0) {
+                try {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.resume();
+                    const ut = new SpeechSynthesisUtterance(spokenText);
+                    ut.lang = targetLang;
+                    ut.rate = parseFloat(window.state?.ttsRate) || 0.85;
+                    const basePitch = parseFloat(window.state?.ttsPitch) || 1.0;
+
+                    window.applyTtsVoiceGender(ut, chosenGender, code, basePitch);
+                    ut.onerror = function() {
+                        window.playFreeServerTts(spokenText, targetLang, chosenGender);
+                    };
+                    window.speechSynthesis.speak(ut);
+                    return;
+                } catch (e) {}
             }
+
+            // Fallback Otomatis untuk Android TV / Smart TV yang tidak punya suara speechSynthesis
+            window.playFreeServerTts(spokenText, targetLang, chosenGender);
         }, 600);
     };
 

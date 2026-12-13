@@ -1,6 +1,6 @@
 <!--
-============================================================================
-FILE: HTML_Staff.html
+// ============================================================================
+// FILE: HTML_Staff.html (VERSI FINAL UPGRADE LENGKAP)
 DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
 ============================================================================
 -->
@@ -104,6 +104,10 @@ DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
 
         if (inputPin === window.state.staffPins[selectedRole]) {
             window.state.authenticatedStaffRole = selectedRole;
+            try {
+                var tid = (window.currentTenant && window.currentTenant.spreadsheetId) ? window.currentTenant.spreadsheetId : 'default';
+                localStorage.setItem('naka_staff_role_' + tid, selectedRole);
+            } catch (e) {}
             document.getElementById('staffAuthErr').classList.add('hidden');
             document.getElementById('staffAuthCard').classList.add('hidden');
             document.getElementById('staffDashboard').classList.remove('hidden');
@@ -116,6 +120,11 @@ DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
 
     window.logoutStaff = function() {
         window.state.authenticatedStaffRole = null;
+        try {
+            var tid = (window.currentTenant && window.currentTenant.spreadsheetId) ? window.currentTenant.spreadsheetId : 'default';
+            localStorage.removeItem('naka_staff_role_' + tid);
+            localStorage.removeItem('naka_staff_counter_' + tid);
+        } catch (e) {}
         document.getElementById('staffDashboard').classList.add('hidden');
         document.getElementById('staffAuthCard').classList.remove('hidden');
     };
@@ -139,6 +148,10 @@ DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
         if (!selectEl) return;
         const selectedCounter = selectEl.value;
         if (!selectedCounter || !window.state.counterStatus[selectedCounter]) return;
+        try {
+            var tid = (window.currentTenant && window.currentTenant.spreadsheetId) ? window.currentTenant.spreadsheetId : 'default';
+            localStorage.setItem('naka_staff_counter_' + tid, selectedCounter);
+        } catch (e) {}
 
         const info = window.state.counterStatus[selectedCounter];
         const roleBadge = document.getElementById('staffRoleBadge'); if (roleBadge) roleBadge.innerText = window.state.authenticatedStaffRole;
@@ -200,7 +213,6 @@ DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
                     window.updateWaitingCounts();
                     window.updateStaffPanel();
                     if (typeof window.renderTVCountersGrid === 'function') window.renderTVCountersGrid();
-                    if (typeof window.announceQueueAudio === 'function') window.announceQueueAudio(res.call.code, selectedCounter);
 
                     setTimeout(window.fetchTenantRealtimeSync, 300);
                 } else {
@@ -218,7 +230,6 @@ DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
             .withSuccessHandler(function(res) {
                 if (res && res.success) {
                     window.showToast(`Panggil ulang ${res.call.code}`, 'info');
-                    if (typeof window.announceQueueAudio === 'function') window.announceQueueAudio(res.call.code, selectedCounter);
                 }
             })
             .recallTenantQueue(window.currentTenant ? window.currentTenant.spreadsheetId : '', selectedCounter);
@@ -243,5 +254,32 @@ DESKRIPSI: Dashboard Operator Staff Loket (Panggil, Recall, & Finish Antrian)
                 }
             })
             .finishTenantQueue(window.currentTenant ? window.currentTenant.spreadsheetId : '', selectedCounter);
+    };
+
+    window.restoreStaffSessionOnLoad = function() {
+        try {
+            var tid = (window.currentTenant && window.currentTenant.spreadsheetId) ? window.currentTenant.spreadsheetId : 'default';
+            var savedRole = localStorage.getItem('naka_staff_role_' + tid);
+            var savedCounter = localStorage.getItem('naka_staff_counter_' + tid);
+            if (savedRole && window.state) {
+                window.state.authenticatedStaffRole = savedRole;
+                var authCard = document.getElementById('staffAuthCard');
+                var dash = document.getElementById('staffDashboard');
+                if (authCard) authCard.classList.add('hidden');
+                if (dash) dash.classList.remove('hidden');
+                if (typeof window.initCounters === 'function') window.initCounters();
+                if (typeof window.renderStaffCounterSelect === 'function') window.renderStaffCounterSelect();
+                var selectEl = document.getElementById('staffCounterSelect');
+                if (selectEl && savedCounter) {
+                    for (var i = 0; i < selectEl.options.length; i++) {
+                        if (selectEl.options[i].value === savedCounter) {
+                            selectEl.value = savedCounter;
+                            break;
+                        }
+                    }
+                }
+                if (typeof window.updateStaffPanel === 'function') window.updateStaffPanel();
+            }
+        } catch (e) {}
     };
 </script>
