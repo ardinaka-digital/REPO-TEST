@@ -1,18 +1,20 @@
-/**
- * ============================================================================
- * FILE: GS_Staff.gs
- * DESKRIPSI: Backend Operator Loket (Panggilan Antrian Selanjutnya, Recall, & Finish)
- * ============================================================================
- */
+// ============================================================================
+// FILE: GS_Staff.gs (VERSI FINAL UPGRADE LENGKAP)
+// FUNGSI: Backend Operator Loket (Filter Tanggal WIB + LockService Anti-Bentrok)
+// ============================================================================
 
 function callNextTenantQueue(tenantSSId, counterName, category) {
+  const lock = LockService.getScriptLock();
   try {
     if (!tenantSSId) return { success: false, message: "ID Spreadsheet tidak valid." };
+    lock.waitLock(10000);
+
     const ss = SpreadsheetApp.openById(tenantSSId);
     const sheetLog = ss.getSheetByName("Data_Antrian");
     if (!sheetLog) return { success: false, message: "Sheet Data_Antrian tidak ditemukan." };
 
     const logValues = sheetLog.getDataRange().getValues();
+    const todayPrefix = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
 
     let targetRowIndex = -1;
     let targetData = null;
@@ -20,11 +22,21 @@ function callNextTenantQueue(tenantSSId, counterName, category) {
     const targetPrefix = (category === "Teller") ? "A-" : (category === "SA" || category === "Service Assistant") ? "B-" : "";
 
     for (let i = 1; i < logValues.length; i++) {
+      // Filter Wajib Tanggal Hari Ini (WIB / GMT+7) agar antrian hari kemarin tidak terpanggil
+      let timeStr = "";
+      if (logValues[i][1] instanceof Date) {
+        timeStr = Utilities.formatDate(logValues[i][1], "GMT+7", "yyyy-MM-dd HH:mm:ss");
+      } else {
+        timeStr = (logValues[i][1] || "").toString();
+      }
+      const isToday = timeStr.startsWith(todayPrefix) || timeStr.includes(todayPrefix);
+      if (!isToday) continue;
+
       const rowCat = (logValues[i][3] || "").toString().trim();
       const rowStatus = (logValues[i][5] || "").toString().trim().toUpperCase();
       const rowCode = (logValues[i][2] || "").toString().trim();
 
-      const matchesCat = (rowCat.toLowerCase() === category.toLowerCase()) || 
+      const matchesCat = (rowCat.toLowerCase() === category.toLowerCase()) ||
                          (category === "SA" && rowCat.toLowerCase() === "service assistant") ||
                          (category === "Service Assistant" && rowCat.toLowerCase() === "sa") ||
                          (targetPrefix && rowCode.startsWith(targetPrefix));
@@ -84,16 +96,21 @@ function callNextTenantQueue(tenantSSId, counterName, category) {
       updateTenantStateKey(ss, "last_update", new Date().getTime().toString());
       return { success: true, call: newCall };
     } else {
-      return { success: false, message: "Tidak ada antrian menunggu." };
+      return { success: false, message: "Tidak ada antrian menunggu hari ini." };
     }
   } catch (err) {
     return { success: false, error: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }
 
 function finishTenantQueue(tenantSSId, counterName) {
+  const lock = LockService.getScriptLock();
   try {
     if (!tenantSSId) return { success: false, message: "ID Spreadsheet tidak valid." };
+    lock.waitLock(10000);
+
     const ss = SpreadsheetApp.openById(tenantSSId);
     const sheetLog = ss.getSheetByName("Data_Antrian");
     if (!sheetLog) return { success: false, message: "Sheet Data_Antrian tidak ditemukan." };
@@ -122,12 +139,10 @@ function finishTenantQueue(tenantSSId, counterName) {
         }
       }
 
-      // Hapus counter aktif
       if (callStateObj.counters && callStateObj.counters[counterName]) {
         delete callStateObj.counters[counterName];
       }
 
-      // PERBAIKAN FATAL: Reset mainCall jika nomor antrian di TV Display berasal dari loket ini
       if (callStateObj.mainCall && callStateObj.mainCall.counter === counterName) {
         callStateObj.mainCall = null;
       }
@@ -141,12 +156,17 @@ function finishTenantQueue(tenantSSId, counterName) {
     return { success: true };
   } catch (err) {
     return { success: false, error: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }
 
 function recallTenantQueue(tenantSSId, counterName) {
+  const lock = LockService.getScriptLock();
   try {
     if (!tenantSSId) return { success: false, message: "ID Spreadsheet tidak valid." };
+    lock.waitLock(10000);
+
     const ss = SpreadsheetApp.openById(tenantSSId);
     const sheetState = ss.getSheetByName("App_State");
     if (!sheetState) return { success: false, message: "Sheet App_State tidak ditemukan." };
@@ -179,5 +199,7 @@ function recallTenantQueue(tenantSSId, counterName) {
     return { success: false, message: "Tidak ada antrian aktif untuk dipanggil ulang." };
   } catch (err) {
     return { success: false, error: err.toString() };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
   }
 }

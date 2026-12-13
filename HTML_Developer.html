@@ -1,6 +1,6 @@
 <!--
-============================================================================
-FILE: HTML_Developer.html
+// ============================================================================
+// FILE: HTML_Developer.html (VERSI FINAL UPGRADE LENGKAP)
 DESKRIPSI: Dashboard Developer Command Center + Management Tenant & Custom Footer
 ============================================================================
 -->
@@ -268,7 +268,7 @@ DESKRIPSI: Dashboard Developer Command Center + Management Tenant & Custom Foote
         if (totalEl) totalEl.innerText = tenants.length;
         var activeCount = 0;
         var expiredCount = 0;
-        var todayStr = new Date().toISOString().split('T')[0];
+        var todayStr = (typeof window.getTodayWibDateStr === 'function') ? window.getTodayWibDateStr() : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
         if (tenants.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-500 font-bold">Belum ada tenant terdaftar di Database Pusat.</td></tr>`;

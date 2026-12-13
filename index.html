@@ -1,6 +1,6 @@
 <!--
-============================================================================
-FILE: index.html
+// ============================================================================
+// FILE: index.html (VERSI FINAL UPGRADE LENGKAP)
 DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & Layout Shell)
 ============================================================================
 -->
@@ -182,6 +182,11 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
             printerMode: 'native_driver',
             printerDeviceName: 'Driver POS (58mm/80mm)',
             printerMarginLeft: 0,
+            paperWidth: '58mm',
+            ticketHeader: '',
+            ticketFooter: 'Simpan tiket ini hingga nomor Anda dipanggil.\nTerima Kasih atas Kunjungan Anda.',
+            requirePhoto: false,
+            showQrTicket: false,
             currentTicket: null,
             staffPins: { Teller: '1', SA: '2' },
             authenticatedStaffRole: null,
@@ -215,6 +220,15 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
         /**
          * FUNGSI REALTIME FOOTER BRANDING CHECKER & RENDERER (INDEX MASTER)
          */
+        window.getTodayWibDateStr = function() {
+            try {
+                return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+            } catch (e) {
+                var d = new Date(Date.now() + 7 * 3600 * 1000);
+                return d.toISOString().split('T')[0];
+            }
+        };
+
         window.applyTenantFooterBranding = function(footerCfg) {
             const elFooter = document.getElementById('mainFooter');
             const elCopyright = document.getElementById('footerCopyrightText');
@@ -222,7 +236,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
 
             if (!elFooter) return;
 
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = window.getTodayWibDateStr();
 
             // Default Values
             let showCpy = true;
@@ -309,7 +323,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 return;
             }
 
-            var todayStr = new Date().toISOString().split('T')[0];
+            var todayStr = window.getTodayWibDateStr();
             var expDate = window.currentTenant.expiryDate || '2099-12-31';
             var watermarkMsg = window.currentTenant.watermarkText || 'Masa aktif Anda perlu diperpanjang';
 
@@ -472,17 +486,15 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 window.checkAccountExpiryStatus();
             }
 
-            // UPDATE SINKRONISASI FOOTER REALTIME
-            if (res.config) {
-                window.applyTenantFooterBranding({
-                    showCopyright: res.config.showCopyright || res.config.show_copyright,
-                    copyrightText: res.config.copyrightText || res.config.copyright_text,
-                    copyrightHideUntil: res.config.copyrightHideUntil || res.config.copyright_hide_until,
-                    showDeveloper: res.config.showDeveloper || res.config.show_developer,
-                    developerText: res.config.developerText || res.config.developer_text,
-                    developerHideUntil: res.config.developerHideUntil || res.config.developer_hide_until
-                });
-            }
+            // UPDATE SINKRONISASI FOOTER REALTIME (Dari Master Sheet / App_State)
+            window.applyTenantFooterBranding({
+                showCopyright: res.showCopyright !== undefined ? res.showCopyright : (res.config ? (res.config.showCopyright || res.config.show_copyright) : 'Y'),
+                copyrightText: res.copyrightText || (res.config ? (res.config.copyrightText || res.config.copyright_text) : ''),
+                copyrightHideUntil: res.copyrightHideUntil !== undefined ? res.copyrightHideUntil : (res.config ? (res.config.copyrightHideUntil || res.config.copyright_hide_until) : ''),
+                showDeveloper: res.showDeveloper !== undefined ? res.showDeveloper : (res.config ? (res.config.showDeveloper || res.config.show_developer) : 'Y'),
+                developerText: res.developerText || (res.config ? (res.config.developerText || res.config.developer_text) : ''),
+                developerHideUntil: res.developerHideUntil !== undefined ? res.developerHideUntil : (res.config ? (res.config.developerHideUntil || res.config.developer_hide_until) : '')
+            });
 
             if (res.printerMargin !== undefined && res.printerMargin !== null && typeof window.applyPrinterMargin === 'function') {
                 const sMargin = parseInt(res.printerMargin, 10) || 0;
@@ -575,6 +587,17 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 if (res.config.pinTeller) window.state.staffPins.Teller = res.config.pinTeller;
                 if (res.config.pinSA) window.state.staffPins.SA = res.config.pinSA;
                 if (res.config.runningText) window.state.runningText = res.config.runningText;
+                if (res.config.paperWidth) window.state.paperWidth = res.config.paperWidth;
+                if (res.config.ticketHeader !== undefined) window.state.ticketHeader = res.config.ticketHeader;
+                if (res.config.ticketFooter !== undefined) window.state.ticketFooter = res.config.ticketFooter;
+                if (res.config.requirePhoto !== undefined) window.state.requirePhoto = !!res.config.requirePhoto;
+                if (res.config.showQrTicket !== undefined) window.state.showQrTicket = !!res.config.showQrTicket;
+                if (res.config.printerOffset !== undefined && res.printerMargin === undefined && typeof window.applyPrinterMargin === 'function') {
+                    window.applyPrinterMargin(parseInt(res.config.printerOffset, 10) || 0);
+                }
+                if (typeof window.applyThermalPaperWidth === 'function') {
+                    window.applyThermalPaperWidth(window.state.paperWidth || '58mm');
+                }
 
                 window.applyTenantBranding();
                 window.saveSupervisorConfigToLocalStorage(res.config);
@@ -593,7 +616,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
 
         window.saveQueueStateToLocalStorage = function() {
             if (!window.currentTenant || !window.currentTenant.spreadsheetId) return;
-            const today = new Date().toISOString().split('T')[0];
+            const today = window.getTodayWibDateStr();
             const backupObj = {
                 date: today,
                 lastQueueNumbers: window.state.lastQueueNumbers,
@@ -610,7 +633,7 @@ DESKRIPSI: Master Client Engine NAKA-Pass (Core State, Router, Global Polling & 
                 const saved = localStorage.getItem('naka_queue_state_' + window.currentTenant.spreadsheetId);
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    const today = new Date().toISOString().split('T')[0];
+                    const today = window.getTodayWibDateStr();
 
                     if (parsed.date !== today) {
                         localStorage.removeItem('naka_queue_state_' + window.currentTenant.spreadsheetId);

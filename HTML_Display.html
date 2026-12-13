@@ -1,6 +1,6 @@
 <!--
-============================================================================
-FILE: HTML_Display.html
+// ============================================================================
+// FILE: HTML_Display.html (VERSI FINAL UPGRADE LENGKAP)
 DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font Sizes Sisi 1 & 3)
 ============================================================================
 -->
@@ -305,7 +305,7 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
         if (!tvFooter) return;
 
         const cfg = (res && res.config) ? res.config : (window.state || {});
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = (typeof window.getTodayWibDateStr === 'function') ? window.getTodayWibDateStr() : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
         const showCpy = (cfg.showCopyright === 'Y' || cfg.showCopyright === true || cfg.show_copyright === 'Y');
         const cpyText = cfg.copyrightText || cfg.copyright_text || "© 2026 NAKA-Pass. All Rights Reserved.";
@@ -607,18 +607,11 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
         
         window.state.playlist = slots;
 
-        // CEK APAKAH ADA SLOT YOUTUBE DI PROMO
-        var ytIndex = slots.findIndex(function(item) { return item && item.type === 'youtube'; });
-
-        if (ytIndex !== -1) {
-            window.state.currentMediaIdx = ytIndex;
-            window.renderSingleMediaSlot(slots[ytIndex], true);
-        } else {
-            if (!window.state.currentMediaIdx || window.state.currentMediaIdx >= slots.length) {
-                window.state.currentMediaIdx = 0;
-            }
-            window.renderSingleMediaSlot(slots[window.state.currentMediaIdx], false);
+        if (!window.state.currentMediaIdx || window.state.currentMediaIdx >= slots.length) {
+            window.state.currentMediaIdx = 0;
         }
+        var lockSingleYoutube = (slots.length === 1 && slots[0] && slots[0].type === 'youtube');
+        window.renderSingleMediaSlot(slots[window.state.currentMediaIdx], lockSingleYoutube);
     };
 
     window.renderSingleMediaSlot = function(item, isLockedYoutube) {
@@ -678,6 +671,13 @@ DESKRIPSI: Tampilan TV Display Modern (Full Sync TTS Audio, Custom Color & Font 
                 }
             } else {
                 ytWrapper.innerHTML = '<iframe src="https://www.youtube.com/embed/' + ytId + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + ytId + '&modestbranding=1&rel=0" class="w-full h-full border-0 pointer-events-none"></iframe>';
+            }
+
+            if (!isLockedYoutube) {
+                var ytDurationSec = parseInt(item.duration, 10) || parseInt(window.state?.bannerInterval, 10) || 15;
+                mediaTimer = setTimeout(function() {
+                    window.advancePromoSlotIndex();
+                }, Math.max(ytDurationSec, 5) * 1000);
             }
 
         } else if (item.type === 'image') {

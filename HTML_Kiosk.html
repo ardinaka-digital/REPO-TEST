@@ -1,6 +1,6 @@
 <!--
-============================================================================
-FILE: HTML_Kiosk.html
+// ============================================================================
+// FILE: HTML_Kiosk.html (VERSI FINAL UPGRADE LENGKAP)
 DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine Printer Auto
 ============================================================================
 -->
@@ -12,6 +12,12 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
             margin-left: 0mm !important;
             padding-left: 0mm !important;
         }
+    }
+</style>
+<style id="dynamicPaperWidthStyle">
+    @media print {
+        @page { size: 58mm auto; margin: 0mm !important; }
+        #printableTicketArea, #printableTicket { max-width: 58mm !important; }
     }
 </style>
 
@@ -42,7 +48,8 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
         #mainHeader,
         #mainFooter,
         #authOverlay,
-        #splashOverlay,
+        #splashScreen,
+        #developerWatermarkOverlay,
         #toastContainer,
         .no-print {
             display: none !important;
@@ -118,6 +125,7 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
 <!-- Area Cetak Khusus Thermal Printer -->
 <div id="printableTicketArea">
     <img id="printBankLogo" src="" class="thermal-logo hidden" alt="Logo Bank">
+    <div class="thermal-meta" id="printTicketHeader" style="display: none;"></div>
     <div class="thermal-title" id="printBankTitle">BANK JATIM</div>
     <div class="thermal-subtitle" id="printBankSubtitle">CABANG BATAM</div>
     <div class="thermal-address" id="printBankAddr">Jl. Engku Putri No. 8, Batam Center</div>
@@ -128,7 +136,7 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
     <div class="thermal-meta" id="printWaiting">Menunggu: 0 Orang</div>
     <div class="thermal-divider"></div>
     <div class="thermal-meta" id="printTime">30/09/2026 10:46 WIB</div>
-    <div class="thermal-footer">Simpan tiket ini hingga nomor Anda dipanggil.<br>Terima Kasih atas Kunjungan Anda.</div>
+    <div class="thermal-footer" id="printTicketFooter">Simpan tiket ini hingga nomor Anda dipanggil.<br>Terima Kasih atas Kunjungan Anda.</div>
 </div>
 
 <section id="view-kiosk" class="h-full flex flex-col justify-between space-y-3 sm:space-y-4 max-w-5xl mx-auto py-2 px-1 font-sans select-none overflow-y-auto sm:overflow-hidden my-auto">
@@ -425,7 +433,7 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
             <div class="thermal-hr border-b border-black my-1"></div>
             
             <div class="text-[9px] text-black font-bold font-mono leading-tight" id="ticketModalTime">28/09/2026 10:45 WIB</div>
-            <div class="text-[8px] text-black font-bold italic leading-tight">Terima Kasih Atas Kunjungan Anda</div>
+            <div class="text-[8px] text-black font-bold italic leading-tight" id="ticketModalFooter">Terima Kasih Atas Kunjungan Anda</div>
         </div>
 
         <div class="flex space-x-2 pt-2">
@@ -784,6 +792,26 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
         var pCode = document.getElementById('printCode');
         var pWaiting = document.getElementById('printWaiting');
         var pTime = document.getElementById('printTime');
+        var pHeader = document.getElementById('printTicketHeader');
+        var pFooter = document.getElementById('printTicketFooter');
+        var mFooter = document.getElementById('ticketModalFooter');
+        var tHeader = window.state?.ticketHeader || '';
+        var tFooter = window.state?.ticketFooter || 'Simpan tiket ini hingga nomor Anda dipanggil.\nTerima Kasih atas Kunjungan Anda.';
+
+        if (pHeader) {
+            if (tHeader && tHeader.trim() !== '') {
+                pHeader.innerText = tHeader.trim();
+                pHeader.style.display = 'block';
+            } else {
+                pHeader.innerText = '';
+                pHeader.style.display = 'none';
+            }
+        }
+        if (pFooter) pFooter.innerHTML = tFooter.replace(/\n/g, '<br>');
+        if (mFooter) mFooter.innerHTML = tFooter.replace(/\n/g, '<br>');
+        if (typeof window.applyThermalPaperWidth === 'function') {
+            window.applyThermalPaperWidth(window.state?.paperWidth || '58mm');
+        }
 
         if (logoUrl) {
             if (pLogo) {
@@ -848,7 +876,22 @@ DESKRIPSI: Modul Kios Tiket, Preview Thermal Live, Layout Kertas 58mm & Engine P
         reader.readAsDataURL(file);
     };
 
+    window.applyThermalPaperWidth = function(widthStr) {
+        var w = (widthStr === '80mm') ? '80mm' : '58mm';
+        var styleTag = document.getElementById('dynamicPaperWidthStyle');
+        if (styleTag) {
+            styleTag.innerHTML = '@media print { @page { size: ' + w + ' auto; margin: 0mm !important; } #printableTicketArea, #printableTicket { max-width: ' + w + ' !important; } }';
+        }
+    };
+
     window.generateQueue = function(category) {
+        if (window.state?.requirePhoto && !window.capturedPhotoBase64) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Wajib ambil foto nasabah terlebih dahulu sebelum mengambil nomor antrian.', 'warning');
+            }
+            window.triggerKioskCamera();
+            return;
+        }
         window.renderKioskBranding();
 
         if (window.state && window.state.lastQueueNumbers) {
